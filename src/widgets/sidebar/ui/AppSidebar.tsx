@@ -180,6 +180,18 @@ function SidebarNav({
           </Link>
         </li>
         <li>
+          <Link
+            to="/query-cache"
+            title="Query cache"
+            className={navLinkClassName}
+            activeProps={navActiveProps}
+            activeOptions={navActiveOptions}
+            onClick={onNavigate}
+          >
+            Query cache
+          </Link>
+        </li>
+        <li>
           <Button
             type="button"
             variant="ghost"

@@ -66,6 +66,11 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),
+        // elkjs резолвит web-worker статически; пакета нет, а сам он не нужен
+        // (workerFactory не задан — elkjs умеет без web worker).
+        "web-worker": fileURLToPath(
+          new URL("./src/shared/lib/web-worker.stub.ts", import.meta.url),
+        ),
       },
     },
     build: {
@@ -92,6 +97,12 @@ export default defineConfig(({ mode }) => {
               ],
               predicate: (item, data) =>
                 Array.isArray(data) && data.some((re) => re.test(item)),
+            },
+            {
+              chunk: undefined,
+              data: /\/node_modules\/elkjs(\/|$)/,
+              predicate: (item, data) =>
+                data instanceof RegExp && data.test(item),
             },
             {
               chunk: "vendor",
