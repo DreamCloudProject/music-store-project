@@ -1,0 +1,127 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Shared/UI/Layout Composition" />
+
+# Паттерны композиции: Container, Stack и Grid
+
+Layout-примитивы решают одну задачу каждый: `Container` ограничивает ширину, `Stack` задаёт ритм по одной оси, `Grid` раскладывает двумерную сетку. Ниже — практические паттерны их композиции на реальных импортах `@/shared/ui/container`, `@/shared/ui/stack`, `@/shared/ui/grid`.
+
+## 1. Страница с ограниченной шириной
+
+`Container` задаёт ширину и горизонтальные отступы, `Stack` — вертикальный ритм секций с единым шагом.
+
+```tsx
+import { Container } from "@/shared/ui/container";
+import { Stack } from "@/shared/ui/stack";
+
+<Container size="md" className="px-4 py-8" as="main">
+  <Stack gap={8}>
+    <PageHeader />
+    <CatalogSection />
+    <RecommendedSection />
+  </Stack>
+</Container>;
+```
+
+- Один `Container` на страницу — не вкладывайте ограничители ширины друг в друга.
+- `gap={8}` между крупными секциями, `gap={4}` (по умолчанию) — внутри секций между блоками.
+
+## 2. Адаптивный каталог карточек
+
+`Container` ограничивает ширину каталога, `Grid columns="auto"` раскладывает карточки с авторазмером от `16rem`, `Stack` внутри каждой карточки держит вертикальный ритм.
+
+```tsx
+import { Container } from "@/shared/ui/container";
+import { Grid } from "@/shared/ui/grid";
+import { Stack } from "@/shared/ui/stack";
+
+<Container size="lg" className="px-4">
+  <Grid as="ul" columns="auto" gap={6}>
+    <li>
+      <Stack as="article" gap={2}>
+        <ProductImage />
+        <ProductName />
+        <Stack direction="horizontal" justify="between" align="center">
+          <ProductPrice />
+          <AddToCartButton />
+        </Stack>
+      </Stack>
+    </li>
+    <li>
+      <Stack as="article" gap={2}>
+        <ProductImage />
+        <ProductName />
+        <ProductPrice />
+      </Stack>
+    </li>
+  </Grid>
+</Container>;
+```
+
+- `columns="auto"` не требует медиазапросов: карточки переносятся сами с минимальной шириной 16rem.
+- `Grid as="ul"` + `<li>` — карточки каталога семантически остаются списком.
+- Внутри карточки — один `Stack`, а не набор `space-y-*` на каждом уровне.
+
+## 3. Панель заголовка и действий
+
+Горизонтальный `Stack` с `justify="between"` прижимает заголовок и действия к противоположным краям.
+
+```tsx
+import { Stack } from "@/shared/ui/stack";
+
+<Stack direction="horizontal" justify="between" align="center" gap={4}>
+  <Stack direction="horizontal" gap={2} align="center">
+    <SectionTitle />
+    <Badge variant="secondary">новое</Badge>
+  </Stack>
+  <Stack direction="horizontal" gap={2} align="center">
+    <Button variant="outline">Фильтры</Button>
+    <Button>Сбросить</Button>
+  </Stack>
+</Stack>;
+```
+
+- `align="center"` выравнивает разновысотные элементы по одной линии.
+- Вложенные горизонтальные `Stack` группируют логические части; общий `gap` защищает от «слипания» групп на узких экранах.
+- Панель — это не `<div data-slot="stack">` ради разметки: при необходимости задайте `as="header"` или `as="nav"`.
+
+## 4. Форма с полями
+
+Узкий `Container size="sm"` для формы, `Stack` раскладывает поля с единым шагом. Семантически форму лучше задавать через `as="form"` на Stack.
+
+```tsx
+import { Container } from "@/shared/ui/container";
+import { Stack } from "@/shared/ui/stack";
+
+<Container size="sm" className="px-4 py-8" as="main">
+  <Stack as="form" gap={4} onSubmit={handleSubmit(onSubmit)}>
+    <Field name="email" type="email" />
+    <Field name="password" type="password" />
+    <Button type="submit">Войти</Button>
+  </Stack>
+</Container>;
+```
+
+- `as="form"` сохраняет нативную семантику формы: Enter в поле отправляет форму, кнопка `type="submit"` работает без обработчиков.
+- Альтернатива — обычный `<form>` вокруг `Stack`, если нужна собственная разметка формы.
+- Шаг `gap={4}` между полями; для «поле + подсказка» используйте внутренний `Stack gap={1}`.
+
+## Какой примитив выбрать
+
+| Задача                                  | Примитив                       | Почему                                   |
+| --------------------------------------- | ------------------------------ | ---------------------------------------- |
+| Ограничить ширину контента              | `Container`                    | Только ширина (`max-w-*`), без раскладки |
+| Вертикальный ритм секций, полей, строк  | `Stack` (default)              | Одна колонка с единым `gap`              |
+| Строка элементов: заголовок + действия  | `Stack direction="horizontal"` | Одна строка с выравниванием              |
+| Сетка карточек одинаковой ширины        | `Grid columns={2…6}`           | Фиксированное число колонок              |
+| Адаптивный каталог без медиазапросов    | `Grid columns="auto"`          | Автораскладка от 16rem                   |
+| Сложный пропорциональный макет страницы | `Grid columns={12}`            | 12 колонок для разной ширины блоков      |
+| Каждая карточка как список элементов    | `Grid as="ul"` + `<li>`        | Семантика списка без визуальных маркеров |
+| Смысловая область страницы              | `Container as="main"`          | Роль задается семантическим тегом        |
+
+## Доступность и семантика
+
+- Выбирайте `as` осознанно: `main` — один раз на страницу для основного содержимого, `section` — для смысловых секций, `nav` — для навигации, `form` — для форм, `ul` — для списков (тогда дети обязаны быть `<li>`). По умолчанию все три примитива рендерят `<div>` без роли.
+- Порядок чтения должен совпадать с визуальным: не используйте CSS `order` для перестановки детей Stack/Grid и не скрывайте элементы только визуально без `aria-hidden`/`sr-only` при необходимости.
+- Не плодите вложенные `div`: если блок — просто группа с шагом между детьми, достаточно одного `Stack` вместо цепочки обёрток. Если раскладка одномерная — Stack вместо Grid; двумерная — Grid вместо вложенных Stack в Stack.
+- Интерактивные элементы внутри раскладки сохраняют натуральный порядок фокуса слева направо и сверху вниз; проверяйте порядок табуляции после рефакторинга раскладки.

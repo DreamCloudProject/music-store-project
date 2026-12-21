@@ -1,0 +1,72 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as SheetStories from "./Sheet.stories";
+
+<Meta of={SheetStories} name="Рекомендации" />
+
+# Sheet: рекомендации
+
+Боковая панель на Radix Dialog из `src/shared/ui/sheet.tsx`. `SheetContent` рендерится через `SheetPortal` в `document.body` и по умолчанию модален: фон инертен, фокус заперт внутри.
+
+<Canvas of={SheetStories.Playground} />
+<Controls of={SheetStories.Playground} />
+
+## Когда использовать
+
+- Настройки плеера, фильтры, корзина, детали альбома — контент, который не должен уводить со страницы.
+- На мобильных как замена длинному диалогу: панель с `side="right"` или `"bottom"`.
+- Для вторичных действий с сохранением контекста экрана.
+
+## Не использовать
+
+- Для подтверждений и коротких сообщений — там лучше `Dialog`/`AlertDialog`.
+- Для одношаговых меню действий — это `DropdownMenu`.
+- Не вкладывайте одну панель в другую: вложенные модальные слои ломают порядок фокуса и `Escape`.
+
+## Доступность: что даёт компонент
+
+- `SheetContent` получает `role="dialog"`. В модальном режиме Radix ограничивает фокус содержимым, скрывает фон от вспомогательных технологий и блокирует прокрутку страницы.
+- `SheetTitle` задаёт доступное имя диалога, `SheetDescription` — доступное описание.
+- По умолчанию `Escape` и клик по оверлею закрывают панель. Если есть `SheetTrigger`, Radix возвращает фокус на него при закрытии.
+- Встроенная кнопка закрытия (`showCloseButton`, по умолчанию `true`) — часть `SheetContent`.
+
+## Доступность: что добавляет потребитель
+
+- **`SheetTitle` обязателен** в каждой панели: без него у диалога нет имени (Radix предупреждает в консоли).
+- `SheetDescription` желателен; если описания нет, передайте `aria-describedby={undefined}` в `SheetContent`, чтобы не висело предупреждение и не появилось пустое описание.
+- Встроенная кнопка закрытия имеет скрытую подпись `Close` (английская). Для русскоязычного интерфейса передайте `showCloseButton={false}` и добавьте свой `SheetClose` с `aria-label="Закрыть"` или видимым текстом.
+- `SheetTrigger` — реальная кнопка (или `asChild` с `<Button>`), с осмысленным именем.
+- Управляемое состояние (`open` + `onOpenChange`) — на стороне потребителя.
+- Ищите панель в `document.body`: портал выносит её за пределы контейнера компонента.
+
+```tsx
+import { Button } from "@/shared/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/shared/ui/sheet";
+
+<Sheet>
+  <SheetTrigger asChild>
+    <Button variant="outline">Настройки</Button>
+  </SheetTrigger>
+  <SheetContent side="right" showCloseButton={false}>
+    <SheetHeader>
+      <SheetTitle>Настройки плеера</SheetTitle>
+      <SheetDescription>Параметры воспроизведения музыки.</SheetDescription>
+    </SheetHeader>
+    <p className="mt-4 text-sm">
+      Выберите качество звука и поведение плеера при запуске приложения.
+    </p>
+    <SheetClose asChild>
+      <Button variant="secondary" className="mt-4">
+        Закрыть
+      </Button>
+    </SheetClose>
+  </SheetContent>
+</Sheet>;
+```

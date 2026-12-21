@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 @plugin 'tailwindcss-animate';
 
@@ -8,10 +9,12 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+  --radius-auth: var(--auth-radius);
+  --radius-pill: var(--scrollbar-radius);
 
   --animate-collapsible-down: collapsible-down 0.3s ease-in;
   --animate-collapsible-up: collapsible-up 0.3s ease-out;
-  --animate-skeleton-shimmer: skeleton-shimmer 1.2s infinite;
+  --animate-skeleton-shimmer: skeleton-shimmer 1.8s infinite linear;
   --animate-stale-refetch-text: stale-refetch-text 1.8s infinite linear;
 
   @keyframes collapsible-down {
@@ -121,6 +124,15 @@
   --color-volume-thumb-bg: var(--volume-thumb-bg);
   --color-volume-icon: var(--volume-icon);
   --color-icon-alt: var(--icon-alt);
+  --color-auth-control-border: var(--auth-control-border);
+  --color-auth-control-border-hover: var(--auth-control-border-hover);
+  --color-auth-control-border-focus: var(--auth-control-border-focus);
+  --color-auth-disabled-bg: var(--auth-disabled-bg);
+  --color-auth-disabled-fg: var(--auth-disabled-fg);
+  --color-auth-outline-bg: var(--auth-outline-bg);
+  --color-auth-outline-fg: var(--auth-outline-fg);
+  --color-auth-outline-hover-bg: var(--auth-outline-hover-bg);
+  --color-auth-outline-active-bg: var(--auth-outline-active-bg);
 }
 
 /* Глифы, не бокс: градиент клипится в текст. Цвета ставит StaleRefetchText. */
@@ -190,33 +202,20 @@
   body::-webkit-scrollbar-track {
     margin: 2px;
     background: var(--scrollbar-track);
-    border-radius: 10px;
+    border-radius: var(--scrollbar-radius);
   }
 
   html::-webkit-scrollbar-thumb,
   body::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
-    border-radius: 10px;
+    border-radius: var(--scrollbar-radius);
   }
 }
 
 @layer base {
   :root {
-    --app-bg: #ffffff;
-    --sidebar-bg: #f6f5f3;
-    --fg: #181818;
-    --fg-muted: #4e4e4e;
     --fg-subtle: rgb(24 24 24 / 0.55);
-    --border-strong: #181818;
-    --border-muted: #4e4e4e;
-    --surface-elevated: #ffffff;
-    --surface-muted: #f4f5f6;
     --control-active-bg: color-mix(in srgb, #ad61ff 16%, transparent);
-    --accent-hover: #d9b6ff;
-    --accent-active: #ad61ff;
-    --accent-selected: #b672ff;
-    --badge: #ad61ff;
-    --skeleton: #e8e7e5;
     --icon-muted: #acacac;
     --icon-hover: #4e4e4e;
     --row-border: rgb(24 24 24 / 0.1);
@@ -285,21 +284,8 @@
   }
 
   .dark {
-    --app-bg: #181818;
-    --sidebar-bg: #181818;
-    --fg: #ffffff;
-    --fg-muted: #4e4e4e;
     --fg-subtle: rgb(255 255 255 / 0.55);
-    --border-strong: #ffffff;
-    --border-muted: #4e4e4e;
-    --surface-elevated: #313131;
-    --surface-muted: #313131;
     --control-active-bg: transparent;
-    --accent-hover: #d9b6ff;
-    --accent-active: #ad61ff;
-    --accent-selected: #b672ff;
-    --badge: #ad61ff;
-    --skeleton: #313131;
     --icon-muted: #d9d9d9;
     --icon-hover: #acacac;
     --row-border: rgb(255 255 255 / 0.1);

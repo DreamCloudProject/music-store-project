@@ -5,25 +5,62 @@ import { X } from "lucide-react";
 
 import { cn } from "../lib/utils";
 
+/**
+ * Корневой компонент панели. Root/Portal DOM не создают — data-slot к ним не применим.
+ * Наследуют все пропсы Radix Dialog.
+ */
 const Sheet = SheetPrimitive.Root;
-const SheetTrigger = SheetPrimitive.Trigger;
-const SheetClose = SheetPrimitive.Close;
+
+/** Кнопка, открывающая панель. Создаёт DOM (button, либо asChild-элемент). Наследует пропсы Radix Trigger. */
+const SheetTrigger = React.forwardRef<
+  React.ComponentRef<typeof SheetPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Trigger>
+>(({ className, children, ...props }, ref) => (
+  <SheetPrimitive.Trigger
+    ref={ref}
+    data-slot="sheet-trigger"
+    className={className}
+    {...props}
+  >
+    {children}
+  </SheetPrimitive.Trigger>
+));
+SheetTrigger.displayName = SheetPrimitive.Trigger.displayName || "SheetTrigger";
+
+/** Кнопка закрытия панели (создаёт DOM-элемент). Наследует пропсы Radix Dialog.Close. */
+const SheetClose = React.forwardRef<
+  React.ComponentRef<typeof SheetPrimitive.Close>,
+  React.ComponentPropsWithoutRef<typeof SheetPrimitive.Close>
+>(({ className, children, ...props }, ref) => (
+  <SheetPrimitive.Close
+    ref={ref}
+    data-slot="sheet-close"
+    className={className}
+    {...props}
+  >
+    {children}
+  </SheetPrimitive.Close>
+));
+SheetClose.displayName = SheetPrimitive.Close.displayName || "SheetClose";
+
 const SheetPortal = SheetPrimitive.Portal;
 
+/** Полупрозрачный фон под панелью (цвет берётся из токена --sheet-overlay). */
 const SheetOverlay = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Overlay
+    data-slot="sheet-overlay"
     className={cn(
-      "fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-[var(--sheet-overlay)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className,
     )}
     {...props}
     ref={ref}
   />
 ));
-SheetOverlay.displayName = SheetPrimitive.Overlay.displayName;
+SheetOverlay.displayName = SheetPrimitive.Overlay.displayName || "SheetOverlay";
 
 const sheetVariants = cva(
   "fixed z-50 gap-4 bg-background p-6 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
@@ -48,9 +85,19 @@ interface SheetContentProps
   extends
     React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
     VariantProps<typeof sheetVariants> {
+  /**
+   * Добавляет кнопку закрытия (крестик) в правом верхнем углу панели.
+   * По умолчанию true.
+   */
   showCloseButton?: boolean;
 }
 
+/**
+ * Контент панели (выезжает с указанной стороны экрана).
+ * @prop side — сторона экрана, с которой выезжает панель: "top" | "right" | "bottom" | "left", по умолчанию "right".
+ * @prop showCloseButton — отображать встроенную кнопку закрытия, по умолчанию true.
+ * Наследует пропсы Radix Dialog.Content (onOpenAutoFocus, onEscapeKeyDown и т.д.).
+ */
 const SheetContent = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Content>,
   SheetContentProps
@@ -63,11 +110,15 @@ const SheetContent = React.forwardRef<
       <SheetOverlay />
       <SheetPrimitive.Content
         ref={ref}
+        data-slot="sheet-content"
         className={cn(sheetVariants({ side }), className)}
         {...props}
       >
         {showCloseButton ? (
-          <SheetPrimitive.Close className="absolute right-4 top-4 cursor-pointer rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary">
+          <SheetPrimitive.Close
+            data-slot="sheet-close"
+            className="absolute right-4 top-4 cursor-pointer rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
+          >
             <X className="size-4" />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
@@ -77,13 +128,15 @@ const SheetContent = React.forwardRef<
     </SheetPortal>
   ),
 );
-SheetContent.displayName = SheetPrimitive.Content.displayName;
+SheetContent.displayName = SheetPrimitive.Content.displayName || "SheetContent";
 
+/** Шапка панели: вертикальный стек заголовка и описания. */
 const SheetHeader = ({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
+    data-slot="sheet-header"
     className={cn(
       "flex flex-col space-y-2 text-center sm:text-left",
       className,
@@ -93,11 +146,13 @@ const SheetHeader = ({
 );
 SheetHeader.displayName = "SheetHeader";
 
+/** Подвал панели: действия, выровненные вправо (на sm+ в строку). */
 const SheetFooter = ({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
+    data-slot="sheet-footer"
     className={cn(
       "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
       className,
@@ -107,29 +162,34 @@ const SheetFooter = ({
 );
 SheetFooter.displayName = "SheetFooter";
 
+/** Заголовок панели (обязателен для доступности — a11y имя диалога). */
 const SheetTitle = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Title>
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Title
     ref={ref}
+    data-slot="sheet-title"
     className={cn("text-lg font-semibold text-foreground", className)}
     {...props}
   />
 ));
-SheetTitle.displayName = SheetPrimitive.Title.displayName;
+SheetTitle.displayName = SheetPrimitive.Title.displayName || "SheetTitle";
 
+/** Описание панели (a11y описание диалога). */
 const SheetDescription = React.forwardRef<
   React.ComponentRef<typeof SheetPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Description>
 >(({ className, ...props }, ref) => (
   <SheetPrimitive.Description
     ref={ref}
+    data-slot="sheet-description"
     className={cn("text-sm text-muted-foreground", className)}
     {...props}
   />
 ));
-SheetDescription.displayName = SheetPrimitive.Description.displayName;
+SheetDescription.displayName =
+  SheetPrimitive.Description.displayName || "SheetDescription";
 
 export {
   Sheet,

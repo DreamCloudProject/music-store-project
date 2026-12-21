@@ -1,0 +1,55 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as CollapsibleStories from "./Collapsible.stories";
+
+<Meta of={CollapsibleStories} name="Рекомендации" />
+
+# Collapsible: рекомендации
+
+Раскрывающийся блок на Radix Collapsible из `src/shared/ui/collapsible.tsx`. Три части: `Collapsible` (состояние), `CollapsibleTrigger` (кнопка) и `CollapsibleContent` (область).
+
+<Canvas of={CollapsibleStories.Playground} />
+<Controls of={CollapsibleStories.Playground} />
+
+## Когда использовать
+
+- Второстепенные подробности: «Об альбоме», техническая информация, фильтры в сайдбаре.
+- Один независимый блок, который пользователь раскрывает по своей воле.
+- Как строительный элемент для аккордеона (когда несколько блоков должны быть взаимоисключающими, нужен отдельный контроль `open`).
+
+## Не использовать
+
+- Для обязательного контента, без которого нельзя принять решение: скрытое по умолчанию теряется.
+- Для всплывающих подсказок и меню — другие примитивы.
+- Не вкладывайте `CollapsibleTrigger` внутрь другого триггера и не делайте две кнопки на один блок.
+- Не используйте вместо навигации: содержимое не является landmark и не участвует в оглавлении страницы.
+
+## Доступность: что даёт компонент
+
+- `CollapsibleTrigger` — настоящая `<button>` (или ваш элемент через `asChild`) с `aria-expanded` и `aria-controls` на содержимое.
+- `Enter` и `Space` переключают состояние, фокус остаётся на триггере.
+- `disabled` передаётся Radix и блокирует переключение.
+- В закрытом состоянии содержимое размонтируется (если не задан `forceMount`).
+
+## Доступность: что добавляет потребитель
+
+- Видимый текстовый триггер; для иконочной кнопки — `aria-label`.
+- Понятная связь «что раскроется»: подпись должна называть содержимое, а не быть безликим «Подробнее».
+- Если внутри формы или поля ввода: помните, что при закрытии содержимое размонтируется и состояние теряется. Для сохранения состояния используйте `forceMount` и скрытие стилями — но тогда сами следите, чтобы скрытый контент не попадал в фокус.
+
+```tsx
+import { Button } from "@/shared/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/shared/ui/collapsible";
+
+<Collapsible defaultOpen={false}>
+  <CollapsibleTrigger asChild>
+    <Button variant="outline">Об альбоме</Button>
+  </CollapsibleTrigger>
+  <CollapsibleContent className="pt-3 text-sm text-fg-muted">
+    Альбом записан в Music Lab. Мастеринг выполнен в студии «Волна».
+  </CollapsibleContent>
+</Collapsible>;
+```

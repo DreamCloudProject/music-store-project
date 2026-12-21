@@ -1,0 +1,99 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as CarouselStories from "./Carousel.stories";
+
+<Meta of={CarouselStories} name="Рекомендации" />
+
+# Carousel: рекомендации
+
+Карусель на Embla из `src/shared/ui/carousel.tsx`: `Carousel` (корневой регион и API), `CarouselContent` (область прокрутки и лента), `CarouselItem` (слайд) и хук `useCarousel` для собственных кнопок навигации.
+
+<Canvas of={CarouselStories.Playground} />
+<Controls of={CarouselStories.Playground} />
+
+## Когда использовать
+
+- Горизонтальная лента рекомендаций, альбомов, «новинок» с явными кнопками вперёд/назад.
+- Небольшой набор однотипных карточек, который не нужно видеть целиком сразу.
+
+## Не использовать
+
+- Для основного контента, к которому обязателен доступ без прокрутки: часть слайдов скрыта за viewport.
+- Для пошаговых форм и визардов — там нужен явный контроль шагов и валидации.
+- Как замену обычному списку, если элементы помещаются на экране.
+
+## Доступность: что даёт компонент
+
+- Корневой `div` получает `role="region"`, `aria-roledescription="carousel"`; `aria-label` пробрасывается через пропсы.
+- Каждый `CarouselItem` — `role="group"` с `aria-roledescription="slide"`.
+- Обработчик `ArrowLeft`/`ArrowRight` навешен на корень через `onKeyDownCapture` и вызывает `scrollPrev`/`scrollNext` с `preventDefault`.
+- `useCarousel` отдаёт `scrollPrev`, `scrollNext`, `canScrollPrev`, `canScrollNext` для кнопок.
+
+## Доступность: что добавляет потребитель
+
+- **Обязательное имя региона**: `aria-label` (как в stories) — без него `role="region"` безымянный.
+- **Подписи слайдов**: `aria-label="Слайд 1 из 5"` на каждом `CarouselItem`. Номер и общее число знает только потребитель.
+- **Свои кнопки навигации**: компонент их не рисует. Кнопки должны быть в DOM и иметь доступные имена; ориентируйтесь на `canScrollPrev`/`canScrollNext` для `disabled`.
+- Корень карусели не фокусируемый, поэтому стрелки работают, только когда фокус уже внутри (например, на кнопке навигации или на интерактивном элементе слайда).
+- Перехват `ArrowLeft`/`ArrowRight` идёт в фазе capture и не зависит от `orientation`, а `ArrowUp`/`ArrowDown` компонент не обрабатывает. Если стрелки нужны вложенному полю или слайдеру, проверьте клавиатурное поведение: собственный `onKeyDownCapture` на `Carousel` заменяет встроенный обработчик, поэтому сохраните кнопки навигации.
+- Embla управляется указателем и касанием; клавиатурная навигация — только та, что описана выше.
+- **Один слайд**: `canScrollPrev` и `canScrollNext` оба `false`. Компонент не скрывает навигацию — прячьте кнопки сами при `slideCount === 1`.
+- Если подключаете плагин автопрокрутки, предусмотрите доступное управление паузой: сам `Carousel` не добавляет соответствующую кнопку.
+
+```tsx
+import { Button } from "@/shared/ui/button";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  useCarousel,
+} from "@/shared/ui/carousel";
+
+const albums = [
+  { id: "dawn", title: "Рассвет" },
+  { id: "waves", title: "Волны" },
+];
+
+function CarouselControls() {
+  const { scrollPrev, scrollNext, canScrollPrev, canScrollNext } =
+    useCarousel();
+
+  return (
+    <div className="mt-3 flex gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={scrollPrev}
+        disabled={!canScrollPrev}
+        aria-label="Предыдущий слайд"
+      >
+        Назад
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={scrollNext}
+        disabled={!canScrollNext}
+        aria-label="Следующий слайд"
+      >
+        Вперёд
+      </Button>
+    </div>
+  );
+}
+
+<Carousel aria-label="Рекомендуемые альбомы" className="w-full">
+  <CarouselContent>
+    {albums.map((album, index) => (
+      <CarouselItem
+        key={album.id}
+        aria-label={`Слайд ${index + 1} из ${albums.length}`}
+      >
+        {album.title}
+      </CarouselItem>
+    ))}
+  </CarouselContent>
+  {albums.length > 1 && <CarouselControls />}
+</Carousel>;
+```

@@ -1,7 +1,8 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
-import { SearchField } from "../../ui/search-field";
+import { SearchField, type SearchFieldProps } from "../../ui/search-field";
 
 function SearchFieldSurface({ children }: { children: React.ReactNode }) {
   return (
@@ -9,9 +10,46 @@ function SearchFieldSurface({ children }: { children: React.ReactNode }) {
   );
 }
 
+function ControlledSearchField({
+  value: valueProp,
+  ...args
+}: SearchFieldProps) {
+  const [value, setValue] = useState(valueProp ?? "");
+
+  return (
+    <SearchField
+      {...args}
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+    />
+  );
+}
+
 const meta = {
   title: "Shared/UI/SearchField",
   component: SearchField,
+  tags: ["autodocs"],
+  args: {
+    value: "",
+    placeholder: "Поиск",
+    "aria-label": "Поиск по трекам",
+    disabled: false,
+  },
+  argTypes: {
+    value: {
+      control: "text",
+      description:
+        "Контролируемое значение: ввод обновляет локальное состояние, а правка Controls перемонтирует обёртку.",
+    },
+    placeholder: { control: "text" },
+    "aria-label": {
+      control: "text",
+      description: "Доступное имя поля поиска.",
+    },
+    disabled: { control: "boolean" },
+    wrapperClassName: { control: false },
+    iconButtonProps: { control: false },
+  },
   render: (args) => (
     <SearchFieldSurface>
       <div className="max-w-[600px]">
@@ -24,6 +62,34 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const Playground: Story = {
+  render: (args) => (
+    <SearchFieldSurface>
+      <div className="max-w-[600px]">
+        <ControlledSearchField key={String(args.value ?? "")} {...args} />
+      </div>
+    </SearchFieldSurface>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const label =
+      typeof args["aria-label"] === "string"
+        ? args["aria-label"]
+        : "Поиск по трекам";
+    const searchbox = canvas.getByRole("searchbox", { name: label });
+
+    await expect(searchbox).toHaveAttribute("name", "search");
+    await expect(
+      canvas.getByRole("button", { name: "Искать" }),
+    ).toHaveAttribute("type", "submit");
+
+    if (!args.disabled) {
+      await userEvent.type(searchbox, "rock");
+      await expect(searchbox).toHaveValue("rock");
+    }
+  },
+};
 
 export const Default: Story = {
   play: async ({ canvasElement }) => {

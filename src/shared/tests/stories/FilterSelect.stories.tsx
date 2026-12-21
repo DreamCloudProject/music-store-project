@@ -70,11 +70,81 @@ function ControlledSingleSelect(args: FilterSelectPropsSingle) {
 const meta = {
   title: "Shared/UI/FilterSelect",
   component: FilterSelect,
+  tags: ["autodocs"],
+  argTypes: {
+    multiselect: {
+      control: "boolean",
+      description: "Мультивыбор (чекбоксы) или одиночный выбор (радиокнопки).",
+    },
+    triggerLabel: { control: "text" },
+    value: {
+      control: "select",
+      options: ["rock", "pop", ""],
+      description:
+        "Контролируемое значение: выбор обновляет локальное состояние, а правка Controls перемонтирует обёртку.",
+    },
+    selected: {
+      control: "object",
+      description: "Контролируемый набор выбранных значений.",
+    },
+    showControls: { control: "boolean" },
+    isPending: { control: "boolean" },
+    options: { control: false },
+    onValueChange: { control: false },
+    onSelectedChange: { control: false },
+    onEndReached: { control: false },
+    placeholderValues: { control: false },
+  },
 } satisfies Meta<typeof FilterSelect>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const Playground: Story = {
+  args: {
+    multiselect: true,
+    options,
+    triggerLabel: "жанру",
+    value: "rock",
+    selected: ["rock"],
+    showControls: false,
+    isPending: false,
+    onValueChange: fn(),
+    onSelectedChange: fn(),
+  },
+  render: (args) => {
+    const remountKey = [
+      String(args.value ?? ""),
+      (args.selected ?? []).join(","),
+    ].join("|");
+
+    return args.multiselect ? (
+      <ControlledMultiSelect
+        key={remountKey}
+        {...(args as FilterSelectPropsMulti)}
+      />
+    ) : (
+      <ControlledSingleSelect
+        key={remountKey}
+        {...(args as FilterSelectPropsSingle)}
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(
+      canvas.getByRole("button", { name: "жанру, 1 в наборе" }),
+    );
+    await userEvent.click(body.getByText("Поп"));
+
+    await expect(
+      canvas.getByRole("button", { name: "жанру, 2 в наборе" }),
+    ).toBeInTheDocument();
+  },
+};
 
 export const MultiselectNormalized: Story = {
   args: {

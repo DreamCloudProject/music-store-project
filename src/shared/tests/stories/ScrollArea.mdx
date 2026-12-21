@@ -1,0 +1,60 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as ScrollAreaStories from "./ScrollArea.stories";
+
+<Meta of={ScrollAreaStories} name="Рекомендации" />
+
+# ScrollArea: рекомендации
+
+`ScrollArea` из `src/shared/ui/scroll-area.tsx` оборачивает Radix ScrollArea Root и Viewport и рендерит один `ScrollBar`. Пробрасываются пропсы `Root` (`type`, `dir`, `scrollHideDelay`), добавлены `viewportRef`, `scrollbarOrientation` (`vertical` по умолчанию или `horizontal`) и `onViewportScroll`.
+
+<Canvas of={ScrollAreaStories.Playground} />
+<Controls of={ScrollAreaStories.Playground} />
+
+## Когда использовать
+
+- Для ограниченной панели с длинным содержимым: список плейлистов, меню фильтров.
+- Для горизонтальной ленты карточек с собственной полосой прокрутки.
+- Когда нужна стилизованная полоса вместо нативной.
+
+## Не использовать
+
+- Для прокрутки всей страницы: корень компонента имеет `overflow-hidden` и рассчитан на заданные размеры.
+- Для двух осей одновременно: рендерится только одна полоса, направление задаёт `scrollbarOrientation`.
+- Без ограничения высоты: если контейнер не имеет высоты, вертикальной прокрутки не будет.
+
+## Размеры и режим полосы
+
+- Высоту задавайте через `className`, например `h-40` в story.
+- Для горизонтальной прокрутки содержимое должно быть шире viewport, как `w-max` у списка в story `Horizontal`.
+- `type` уходит в Radix. У Radix по умолчанию `hover`; story `Playground` явно передаёт `auto`. Доступны `auto`, `always`, `scroll`, `hover`.
+- `scrollHideDelay` по умолчанию у Radix — 600 мс.
+
+<Canvas of={ScrollAreaStories.Horizontal} />
+
+## Доступность и прокрутка
+
+- Компонент не создаёт landmark и не добавляет ARIA. Подпись вешайте на внешний `section` или `nav`, как `aria-label="Список альбомов"` в story.
+- Viewport не получает `tabIndex`; рассчитывайте на фокусируемые ссылки и кнопки внутри. Story `Playground` фокусирует первую ссылку и проверяет `toHaveFocus`.
+- Отдельного стиля `focus-visible` для полосы прокрутки нет: видимость полосы определяется `type`, а индикатор фокуса приходит от самих элементов.
+- `onViewportScroll` навешивается на viewport, `viewportRef` даёт доступ к его DOM-узлу для измерений. Готового метода `scrollTo` у компонента нет.
+
+```tsx
+import { ScrollArea } from "@/shared/ui/scroll-area";
+
+const albums = ["Первый", "Второй", "Третий", "Четвёртый", "Пятый"];
+
+<section aria-label="Список альбомов">
+  <ScrollArea
+    type="auto"
+    className="h-40 w-full rounded-md border border-border"
+  >
+    <ul className="space-y-2 p-3">
+      {albums.map((album) => (
+        <li key={album}>
+          <a href={`#${album}`}>{album}</a>
+        </li>
+      ))}
+    </ul>
+  </ScrollArea>
+</section>;
+```

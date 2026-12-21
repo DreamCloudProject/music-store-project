@@ -11,9 +11,22 @@ type CarouselOptions = UseCarouselParameters[0];
 type CarouselPlugin = UseCarouselParameters[1];
 
 type CarouselProps = {
+  /**
+   * Опции embla-carousel, пробрасываются в useEmblaCarousel как есть
+   * (axis переопределяется пропом orientation).
+   */
   opts?: CarouselOptions;
+  /**
+   * Плагины embla-carousel (Autoplay и т.п.), пробрасываются вторым
+   * аргументом в useEmblaCarousel.
+   */
   plugins?: CarouselPlugin;
+  /** Направление прокрутки: horizontal | vertical. Влияет на ось embla и классы. */
   orientation?: "horizontal" | "vertical";
+  /**
+   * Колбэк, получающий инстанс Embla API после инициализации
+   * (и при каждом пересоздании api) — для внешнего управления каруселью.
+   */
   setApi?: (api: CarouselApi) => void;
 };
 
@@ -96,13 +109,16 @@ const Carousel = React.forwardRef<
 
     React.useEffect(() => {
       if (!api) return;
-      // Sync carousel scroll state; embla fires select on init/reInit.
+      // Синхронизация состояния прокрутки; embla шлёт select/reInit при init и reInit.
       // eslint-disable-next-line react-hooks/set-state-in-effect -- shadcn/embla bridge
       onSelect(api);
       api.on("reInit", onSelect);
       api.on("select", onSelect);
       return () => {
+        // Отписываемся от обеих подписок: утечка reInit приводила к
+        // вызовам onSelect на "мертвом" api после unmount/пересоздания.
         api.off("select", onSelect);
+        api.off("reInit", onSelect);
       };
     }, [api, onSelect]);
 
@@ -122,6 +138,7 @@ const Carousel = React.forwardRef<
       >
         <div
           ref={ref}
+          data-slot="carousel"
           onKeyDownCapture={handleKeyDown}
           className={cn("relative", className)}
           role="region"
@@ -142,9 +159,15 @@ const CarouselContent = React.forwardRef<
 >(({ className, ...props }, ref) => {
   const { carouselRef, orientation } = useCarousel();
   return (
-    <div ref={carouselRef} className="overflow-hidden">
+    // viewport — контейнер с overflow-hidden, к которому привязывается embla
+    <div
+      ref={carouselRef}
+      data-slot="carousel-viewport"
+      className="overflow-hidden"
+    >
       <div
         ref={ref}
+        data-slot="carousel-content"
         className={cn(
           "flex",
           orientation === "horizontal" ? "-ml-4" : "-mt-4 flex-col",
@@ -165,6 +188,7 @@ const CarouselItem = React.forwardRef<
   return (
     <div
       ref={ref}
+      data-slot="carousel-item"
       role="group"
       aria-roledescription="slide"
       className={cn(

@@ -1,0 +1,194 @@
+{
+  "$schemaVersion": 1,
+  "$description": "Структурный контракт UI-примитивов для эмуляции Tokens Studio.",
+  "components": [
+    {
+      "id": "badge",
+      "file": "src/shared/ui/badge.tsx",
+      "slots": ["badge"],
+      "variants": {
+        "variant": ["default", "destructive", "outline", "secondary"]
+      },
+      "htmlComponent": "badge"
+    },
+    {
+      "id": "button",
+      "file": "src/shared/ui/button.tsx",
+      "slots": ["button"],
+      "variants": {
+        "size": ["auth", "default", "icon", "lg", "sm"],
+        "variant": [
+          "auth",
+          "auth-outline",
+          "default",
+          "destructive",
+          "ghost",
+          "link",
+          "outline",
+          "secondary"
+        ]
+      },
+      "htmlComponent": "button"
+    },
+    {
+      "id": "carousel",
+      "file": "src/shared/ui/carousel.tsx",
+      "slots": [
+        "carousel",
+        "carousel-content",
+        "carousel-item",
+        "carousel-viewport"
+      ],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "collapsible",
+      "file": "src/shared/ui/collapsible.tsx",
+      "slots": ["collapsible", "collapsible-content", "collapsible-trigger"],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "container",
+      "file": "src/shared/ui/container.tsx",
+      "slots": ["container"],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "dropdown-menu",
+      "file": "src/shared/ui/dropdown-menu.tsx",
+      "slots": [
+        "dropdown-menu-checkbox-item",
+        "dropdown-menu-content",
+        "dropdown-menu-group",
+        "dropdown-menu-item",
+        "dropdown-menu-label",
+        "dropdown-menu-radio-group",
+        "dropdown-menu-radio-item",
+        "dropdown-menu-radio-item-indicator",
+        "dropdown-menu-separator",
+        "dropdown-menu-sub-content",
+        "dropdown-menu-sub-trigger",
+        "dropdown-menu-trigger"
+      ],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "filter-select",
+      "file": "src/shared/ui/filter-select.tsx",
+      "slots": [],
+      "variants": {
+        "multiselect": ["false", "true"],
+        "showControls": ["false", "true"]
+      },
+      "htmlComponent": "filter-select"
+    },
+    {
+      "id": "grid",
+      "file": "src/shared/ui/grid.tsx",
+      "slots": ["grid"],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "input",
+      "file": "src/shared/ui/input.tsx",
+      "slots": ["input"],
+      "variants": { "variant": ["default", "underline"] },
+      "htmlComponent": "input"
+    },
+    {
+      "id": "input-group",
+      "file": "src/shared/ui/input-group.tsx",
+      "slots": ["input-group", "input-group-addon", "input-group-control"],
+      "variants": {
+        "align": ["inline-start", "inline-end", "block-start", "block-end"]
+      },
+      "htmlComponent": null
+    },
+    {
+      "id": "input-otp",
+      "file": "src/shared/ui/input-otp.tsx",
+      "slots": ["input-otp-slot"],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "scroll-area",
+      "file": "src/shared/ui/scroll-area.tsx",
+      "slots": [],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "search-field",
+      "file": "src/shared/ui/search-field.tsx",
+      "slots": [],
+      "variants": {},
+      "htmlComponent": "search-field"
+    },
+    {
+      "id": "sheet",
+      "file": "src/shared/ui/sheet.tsx",
+      "slots": [
+        "sheet-close",
+        "sheet-content",
+        "sheet-description",
+        "sheet-footer",
+        "sheet-header",
+        "sheet-overlay",
+        "sheet-title",
+        "sheet-trigger"
+      ],
+      "variants": { "side": ["bottom", "left", "right", "top"] },
+      "htmlComponent": null
+    },
+    {
+      "id": "skeleton",
+      "file": "src/shared/ui/skeleton.tsx",
+      "slots": ["skeleton"],
+      "variants": {},
+      "htmlComponent": "skeleton"
+    },
+    {
+      "id": "slider",
+      "file": "src/shared/ui/slider.tsx",
+      "slots": ["slider", "slider-range", "slider-thumb", "slider-track"],
+      "variants": {},
+      "htmlComponent": "slider"
+    },
+    {
+      "id": "stack",
+      "file": "src/shared/ui/stack.tsx",
+      "slots": ["stack"],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "stale-refetch-text",
+      "file": "src/shared/ui/stale-refetch-text.tsx",
+      "slots": ["stale-refetch-text"],
+      "variants": {},
+      "htmlComponent": null
+    },
+    {
+      "id": "table",
+      "file": "src/shared/ui/table.tsx",
+      "slots": [
+        "table",
+        "table-body",
+        "table-caption",
+        "table-cell",
+        "table-footer",
+        "table-head",
+        "table-header",
+        "table-row"
+      ],
+      "variants": {},
+      "htmlComponent": null
+    }
+  ]
+}

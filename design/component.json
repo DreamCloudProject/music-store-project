@@ -1,0 +1,66 @@
+{
+  "authControl": {
+    "border": { "$type": "color", "$value": "{core.color.neutral.350}" },
+    "borderHover": { "$type": "color", "$value": "{core.color.purple.800}" },
+    "borderFocus": { "$type": "color", "$value": "{core.color.purple.900}" },
+    "disabledBg": { "$type": "color", "$value": "{core.color.neutral.300}" },
+    "disabledFg": { "$type": "color", "$value": "{core.color.white}" },
+    "outlineBg": { "$type": "color", "$value": "{core.color.white}" },
+    "outlineFg": { "$type": "color", "$value": "{core.color.black}" },
+    "outlineHoverBg": {
+      "$type": "color",
+      "$value": "{core.color.neutral.100}"
+    },
+    "outlineActiveBg": {
+      "$type": "color",
+      "$value": "{core.color.neutral.300}"
+    },
+    "radius": { "$type": "dimension", "$value": "{core.radius.auth}" },
+    "fontSize": {
+      "$type": "dimension",
+      "$value": "{core.typography.fontSize.auth}"
+    },
+    "lineHeight": {
+      "$type": "number",
+      "$value": "{core.typography.lineHeight.snug}"
+    },
+    "letterSpacing": {
+      "$type": "dimension",
+      "$value": "{core.typography.letterSpacing.auth}"
+    },
+    "paddingY": {
+      "$type": "dimension",
+      "$value": "{core.spacing.authButtonY}"
+    }
+  },
+  "scrollbar": {
+    "radius": { "$type": "dimension", "$value": "{core.radius.pill}" }
+  },
+  "staleRefetch": {
+    "fallback": { "$type": "color", "$value": "{core.color.neutral.450}" },
+    "highlight": { "$type": "color", "$value": "{core.color.white}" }
+  },
+  "sheet": {
+    "overlay": { "$type": "color", "$value": "{core.color.blackAlpha50}" }
+  },
+  "dropdownMenu": {
+    "radioSize": {
+      "$type": "dimension",
+      "$value": "{core.spacing.menuRadioSize}"
+    },
+    "radioIndicatorSize": {
+      "$type": "dimension",
+      "$value": "{core.spacing.menuRadioIndicatorSize}"
+    }
+  },
+  "slider": {
+    "crossSize": {
+      "$type": "dimension",
+      "$value": "{core.spacing.sliderCrossSize}"
+    },
+    "trackThickness": {
+      "$type": "dimension",
+      "$value": "{core.spacing.sliderTrackThickness}"
+    }
+  }
+}

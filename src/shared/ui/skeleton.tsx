@@ -2,6 +2,10 @@ import * as React from "react";
 
 import { cn } from "../lib/utils";
 
+/**
+ * Анимированная заглушка на время загрузки контента.
+ * Задавайте размеры и скругление через `className`.
+ */
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -14,5 +18,6 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
     />
   );
 }
+Skeleton.displayName = "Skeleton";
 
 export { Skeleton };

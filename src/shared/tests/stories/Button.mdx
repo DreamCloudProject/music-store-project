@@ -1,0 +1,68 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as ButtonStories from "./Button.stories";
+
+<Meta of={ButtonStories} name="Рекомендации" />
+
+# Button: рекомендации
+
+Кнопка из `src/shared/ui/button.tsx`. Варианты и размеры задаются `buttonVariants` (cva), SEMANTIC-токены темы — в `src/app/styles/tokens.css`.
+
+<Canvas of={ButtonStories.Playground} />
+<Controls of={ButtonStories.Playground} />
+
+## Когда использовать
+
+- `default` — основное действие экрана или формы (одно на блок).
+- `secondary` — альтернативное действие рядом с основным.
+- `outline` — второстепенное действие на плотном фоне.
+- `ghost` — действие в тулбаре, иконка-кнопка, триггер меню.
+- `link` — визуальное оформление под ссылку; для реального перехода на другой адрес используйте `asChild` с `<a>` / `<Link>`.
+- `destructive` — необратимое действие: удаление, сброс.
+- `auth` / `auth-outline` — вход и регистрация, растягиваются на ширину формы.
+
+## Не использовать
+
+- Не ставьте две кнопки `default` рядом — потеряется главное действие.
+- Не делайте `destructive` для обратимых операций.
+- Не подменяйте навигационную ссылку обычной кнопкой `variant="link"` без `asChild` — для перехода по URL нужен реальный `<a>`.
+- Не вкладывайте интерактивные элементы внутрь кнопки.
+
+## `type` в формах
+
+Вне формы явно указывайте `type="button"`, иначе нативный `<button>` по умолчанию отправит форму. Внутри формы кнопка отправки — `type="submit"`, сброс — `type="reset"`.
+
+```tsx
+import { Button } from "@/shared/ui/button";
+
+<Button type="button" variant="ghost">
+  Отмена
+</Button>
+<Button type="submit" variant="auth">
+  Войти
+</Button>
+```
+
+## `asChild`
+
+`asChild` рендерит дочерний элемент через Radix `Slot`, сохраняя стили и пропсы кнопки. Дочерний элемент должен быть ровно один, а его семантика — соответствовать роли: ссылка остаётся ссылкой.
+
+```tsx
+import { Button } from "@/shared/ui/button";
+
+<Button asChild variant="outline">
+  <a href="/tracks">К трекам</a>
+</Button>;
+```
+
+## Доступность
+
+- Текст кнопки — её доступное имя; не подменяйте текст `aria-label` без причины.
+- Иконка без текста требует `aria-label` и размера `size="icon"`.
+- `disabled` убирает кнопку из фокуса; если нужно оставить элемент в фокусе и объяснить причину — используйте `aria-disabled="true"` с явной блокировкой обработчика и подсказку рядом.
+- Все варианты используют общий `focus-visible:ring` и токены контраста темы.
+
+## Проверка
+
+<Canvas of={ButtonStories.SubmitInForm} />
+<Canvas of={ButtonStories.AsChild} />
+<Canvas of={ButtonStories.AllVariants} />

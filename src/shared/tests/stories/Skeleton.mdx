@@ -1,0 +1,46 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as SkeletonStories from "./Skeleton.stories";
+
+<Meta of={SkeletonStories} name="Рекомендации" />
+
+# Skeleton: рекомендации
+
+`Skeleton` из `src/shared/ui/skeleton.tsx` — это `div` с нативными пропсами и `data-slot="skeleton"`. Визуально это серый блок с анимацией блика `animate-skeleton-shimmer`. Ролей, `aria-busy`, `aria-live` и текста внутри компонента нет.
+
+<Canvas of={SkeletonStories.Playground} />
+<Controls of={SkeletonStories.Playground} />
+
+## Когда использовать
+
+- При первой загрузке данных, когда структура экрана уже известна.
+- Чтобы сохранить размеры макета и не допустить скачка контента.
+- Для повторяющихся строк списка или карточек одного типа.
+
+## Не использовать
+
+- Для обозначения действия кнопки или короткой операции — лучше спиннер или `aria-busy` на кнопке.
+- Вместо состояния ошибки: после неудачи нужен текст ошибки и повторная попытка.
+- Для бесконечно пустого экрана без данных: skeleton не сообщает прогресс и не объясняет, что происходит.
+- Внутри интерактивных элементов, которые могут получить фокус.
+
+## Доступность
+
+Skeleton — визуальная заглушка, поэтому состояния задаёт потребитель. На регион загрузки ставятся `role="status"`, `aria-busy` и скрытый текст; сами блоки скрываются от дерева доступности через `aria-hidden`. Одного статуса на регион достаточно — не помечайте каждую строку как live-region. Компонент сам себя от дерева доступности не скрывает: в story это делает обёртка.
+
+```tsx
+import { Skeleton } from "@/shared/ui/skeleton";
+
+<div role="status" aria-busy="true">
+  <span className="sr-only">Загружаем альбомы</span>
+  <div aria-hidden="true" className="space-y-2">
+    <Skeleton className="h-4 w-48" />
+    <Skeleton className="h-4 w-32" />
+  </div>
+</div>;
+```
+
+Размеры задавайте через `className`: у компонента нет собственных `h-*` и `w-*`, поэтому без них блок схлопнется.
+
+## Reduced motion
+
+Анимация блика включена всегда. В `src/app/styles/index.css` правило `prefers-reduced-motion` сейчас гасит только `.track-fav-toggle`, для skeleton такого правила нет. Если анимация мешает, добавьте на стороне потребителя `animation: none` для `[data-slot="skeleton"]::after` под `@media (prefers-reduced-motion: reduce)`.

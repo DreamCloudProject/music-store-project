@@ -1,0 +1,69 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as TableStories from "./Table.stories";
+
+<Meta of={TableStories} name="Рекомендации" />
+
+# Table: рекомендации
+
+Таблица из `src/shared/ui/table.tsx` — тонкая обёртка над нативными `<table>`, `<thead>`, `<tbody>`, `<tfoot>`, `<tr>`, `<th>`, `<td>` и `<caption>`. Собственных ролей и клавиатурной модели компонент не добавляет: вся семантика нативная.
+
+<Canvas of={TableStories.Playground} />
+<Controls of={TableStories.Playground} />
+
+## Когда использовать
+
+- Табличные данные: списки треков, альбомов, история прослушиваний, сравнение параметров.
+- Когда важны связи «заголовок колонки → ячейка» для скринридеров.
+
+## Не использовать
+
+- Не стройте на таблице layout и не используйте её для карточек-плиток: для сетки берите flex/grid.
+- Не добавляйте `role="grid"` / `role="treegrid"` и не имитируйте ячейки через `div` — компонент не реализует модель grid и её клавиатуру.
+- Не заменяйте `TableCaption` на визуальный заголовок без связи с таблицей.
+
+## Доступность: что даёт компонент
+
+- Рендерит нативную таблицу без подмены ролей, поэтому скринридер получает `table`, `row`, `columnheader`, `cell` автоматически.
+- `TableCaption` выводит настоящий `<caption>` — доступное имя таблицы.
+- Все нативные атрибуты (`colSpan`, `scope`, `headers`, `aria-*`) проходят как есть.
+
+## Доступность: что добавляет потребитель
+
+- `scope` у `TableHead` компонент **не** выставляет — указывайте `scope="col"` (или `"row"` для заголовков строк) явно.
+- Для сложных таблиц связывайте ячейки через `id` + `headers`.
+- `TableCaption` ставьте первым дочерним элементом `Table`, до секций и строк.
+- Интерактив внутри ячеек (кнопка «В очередь», ссылка) добавляйте сами: фокус и клавиатура у нативных элементов, но сама таблица при этом не становится клавиатурно-навигируемой сеткой.
+
+## Ширина и прокрутка
+
+`Table` имеет `w-full` и не создаёт контейнер прокрутки. На узких экранах оберните её в свой блок с `overflow-x-auto`, иначе широкая таблица сломает раскладку.
+
+```tsx
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/shared/ui/table";
+
+<div className="overflow-x-auto">
+  <Table>
+    <TableCaption>Список треков</TableCaption>
+    <TableHeader>
+      <TableRow>
+        <TableHead scope="col">Название</TableHead>
+        <TableHead scope="col">Исполнитель</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody>
+      <TableRow>
+        <TableCell>Рассвет</TableCell>
+        <TableCell>Music Lab</TableCell>
+      </TableRow>
+    </TableBody>
+  </Table>
+</div>;
+```
