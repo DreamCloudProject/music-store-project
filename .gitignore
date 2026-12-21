@@ -13,8 +13,7 @@ dist
 
 public/mockServiceWorker.js
 public/tracks.json
-scripts/tracks/.cache/
-scripts/tracks/.spotify_songs.csv.tmp
+scripts/tracks/data/
 dist-ssr
 storybook-static
 playwright-report
@@ -33,8 +32,6 @@ html-report
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
-.cursor/
-.cursor/*
 .idea
 .DS_Store
 *.suo

@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "../..");
-const cursorDir = path.join(root, ".cursor");
-const cacheCsv = path.join(cursorDir, "spotify_songs.csv");
+const dataDir = path.join(__dirname, "data");
+const cacheCsv = path.join(dataDir, "spotify_songs.csv");
 const outJson = path.join(root, "public", "tracks.json");
 const sampleJson = path.join(root, "public", "tracks.sample.json");
 
@@ -107,8 +107,8 @@ function yearToEpoch(year) {
 }
 
 async function ensureCsv() {
-  fs.mkdirSync(cursorDir, { recursive: true });
-  const tmpDownloaded = path.join(cursorDir, "spotify_songs.csv.tmp");
+  fs.mkdirSync(dataDir, { recursive: true });
+  const tmpDownloaded = path.join(dataDir, "spotify_songs.csv.tmp");
   if (fs.existsSync(tmpDownloaded) && !fs.existsSync(cacheCsv)) {
     fs.renameSync(tmpDownloaded, cacheCsv);
   }
