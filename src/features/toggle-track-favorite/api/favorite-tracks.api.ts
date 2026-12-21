@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { apiFetch } from "@/features/auth";
+import { apiFetch } from "@/features/auth/@x/toggle-track-favorite";
 
 function beanRequestUrl() {
   return new URL(

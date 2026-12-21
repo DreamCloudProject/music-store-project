@@ -48,6 +48,7 @@ const cmsSellerSkuItemSchema = z.looseObject({
       }),
     )
     .optional(),
+  embeddedSku: z.looseObject({ id: z.string() }).nullish(),
   attributeValues: z
     .array(
       z.object({

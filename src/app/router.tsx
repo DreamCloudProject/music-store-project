@@ -68,59 +68,68 @@ const studioRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "_studio",
   beforeLoad: () => {
-    const session = useAuthStore.getState().session;
-    if (!session) throw redirect({ to: "/sign-in" });
+    if (!useAuthStore.getState().session) throw redirect({ to: "/sign-in" });
   },
   component: StudioLayout,
 });
 
+function validateTracksSearch(raw: unknown) {
+  return z
+    .object({
+      ...((queryString) => ({
+        ...{
+          search: queryString.optional().default(""),
+          year: queryString
+            .optional()
+            .default("")
+            .transform((s) => s.trim() || undefined),
+        },
+        ...((multiSelect) => ({
+          artists: multiSelect.optional().default([]),
+          genres: multiSelect.optional().default([]),
+        }))(
+          queryString.transform((s) =>
+            [
+              ...new Set(
+                s
+                  .split(",")
+                  .map((p) => p.trim())
+                  .filter(Boolean),
+              ),
+            ].sort(),
+          ),
+        ),
+      }))(
+        z.union([
+          z.undefined().transform(() => ""),
+          z.null().transform(() => ""),
+          z.string(),
+          z.array(z.unknown()).transform((arr) =>
+            arr
+              .map((item) => z.string().safeParse(item))
+              .filter((r) => r.success)
+              .map((r) => r.data)
+              .join(","),
+          ),
+          z.unknown().transform(() => ""),
+        ]),
+      ),
+    })
+    .strip()
+    .parse(raw);
+}
+
 const indexRoute = createRoute({
   getParentRoute: () => studioRoute,
   path: "/",
-  validateSearch: (raw) =>
-    z
-      .object({
-        ...((queryString) => ({
-          ...{
-            search: queryString.optional().default(""),
-            year: queryString
-              .optional()
-              .default("")
-              .transform((s) => s.trim() || undefined),
-          },
-          ...((multiSelect) => ({
-            artists: multiSelect.optional().default([]),
-            genres: multiSelect.optional().default([]),
-          }))(
-            queryString.transform((s) =>
-              [
-                ...new Set(
-                  s
-                    .split(",")
-                    .map((p) => p.trim())
-                    .filter(Boolean),
-                ),
-              ].sort(),
-            ),
-          ),
-        }))(
-          z.union([
-            z.undefined().transform(() => ""),
-            z.null().transform(() => ""),
-            z.string(),
-            z.array(z.unknown()).transform((arr) =>
-              arr
-                .map((item) => z.string().safeParse(item))
-                .filter((r) => r.success)
-                .map((r) => r.data)
-                .join(","),
-            ),
-            z.unknown().transform(() => ""),
-          ]),
-        ),
-      })
-      .strip()
-      .parse(raw),
+  validateSearch: validateTracksSearch,
+  component: TracksPage,
+});
+
+const playlistRoute = createRoute({
+  getParentRoute: () => studioRoute,
+  path: "/playlist/$playlistId",
+  validateSearch: validateTracksSearch,
   component: TracksPage,
 });
 
@@ -151,7 +160,7 @@ export const router = createRouter({
     signInRoute,
     signUpRoute,
     verifyCodeRoute,
-    studioRoute.addChildren([indexRoute, myTracksRoute]),
+    studioRoute.addChildren([indexRoute, playlistRoute, myTracksRoute]),
   ]),
   parseSearch: parseSearchWith(JSON.parse),
   stringifySearch: (search) =>

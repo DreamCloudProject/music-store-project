@@ -8,13 +8,15 @@ import { toPlayerBarTrack, usePlaybackStore } from "@/widgets/player-bar";
 import { fetchTracksByIds } from "@/widgets/tracks-catalog";
 import { TracksTable } from "@/widgets/tracks-table";
 
+const EMPTY_IDS: string[] = [];
+
 export function MyTracksPage() {
   const { search: urlSearch } = useSearch({ from: "/_studio/my-tracks" });
   const currentTrackId = usePlaybackStore((state) => state.currentTrack?.id);
   const selectTrack = usePlaybackStore((state) => state.selectTrack);
   const setQueue = usePlaybackStore((state) => state.setQueue);
   const idsQuery = useFavoriteSellerSkuIdsQuery();
-  const ids = idsQuery.data ?? [];
+  const ids = idsQuery.data ?? EMPTY_IDS;
 
   const tracksQuery = useQuery({
     queryKey: ["tracks", "favorites-skus", ids],

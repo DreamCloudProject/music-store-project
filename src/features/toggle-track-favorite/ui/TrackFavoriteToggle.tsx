@@ -35,9 +35,7 @@ export function TrackFavoriteToggle({
   return (
     <button
       type="button"
-      aria-label={
-        isFavorite ? "Убрать из избранного" : "Добавить в избранное"
-      }
+      aria-label={isFavorite ? "Убрать из избранного" : "Добавить в избранное"}
       aria-pressed={isFavorite}
       aria-busy={locked}
       disabled={locked}

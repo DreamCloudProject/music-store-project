@@ -363,22 +363,14 @@ export function PlayerBar({
     audio.pause();
   }, [playing, track]);
 
+  const nextSrc = track ? resolveAudioSrc(track) : undefined;
+
   useEffect(() => {
     // Reset playback UI when the current track identity changes.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- intentional track sync
     setDragY(0);
     setIsDragging(false);
     const audio = audioRef.current;
-    if (!track) {
-      setPlaying(false);
-      if (audio) {
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-      }
-      return;
-    }
-    const nextSrc = resolveAudioSrc(track);
     if (!nextSrc) {
       setPlaying(false);
       if (audio) {
@@ -398,7 +390,7 @@ export function PlayerBar({
     void audio.play().catch(() => {
       setPlaying(false);
     });
-  }, [track?.id, track?.title, track?.artist, track?.audioUrl]);
+  }, [track?.id, track?.title, track?.artist, nextSrc]);
 
   const stopAudio = () => {
     const audio = audioRef.current;

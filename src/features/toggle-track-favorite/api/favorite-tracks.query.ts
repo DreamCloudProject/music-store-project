@@ -46,13 +46,7 @@ export function useToggleTrackFavoriteMutation() {
 
   return useMutation({
     mutationKey: ["tracks", "favorite-toggle"],
-    mutationFn: async ({
-      id,
-      favorite,
-    }: {
-      id: string;
-      favorite: boolean;
-    }) => {
+    mutationFn: async ({ id, favorite }: { id: string; favorite: boolean }) => {
       if (favorite) {
         await fetchAddFavoriteSellerSku(id);
         return { id, favorite: true };
@@ -62,17 +56,21 @@ export function useToggleTrackFavoriteMutation() {
     },
     onMutate: async ({ id, favorite }) => {
       await queryClient.cancelQueries({ queryKey: ["tracks", "favorites"] });
-      queryClient.setQueryData<string[] | null>(["tracks", "favorites"], (old) =>
-        patchFavoriteIds(old, id, favorite),
+      queryClient.setQueryData<string[] | null>(
+        ["tracks", "favorites"],
+        (old) => patchFavoriteIds(old, id, favorite),
       );
     },
     onError: (_error, { id, favorite }) => {
-      queryClient.setQueryData<string[] | null>(["tracks", "favorites"], (old) =>
-        patchFavoriteIds(old, id, !favorite),
+      queryClient.setQueryData<string[] | null>(
+        ["tracks", "favorites"],
+        (old) => patchFavoriteIds(old, id, !favorite),
       );
     },
     onSettled: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["tracks", "favorites"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["tracks", "favorites"],
+      });
       await queryClient.invalidateQueries({
         queryKey: ["tracks", "favorites-skus"],
       });

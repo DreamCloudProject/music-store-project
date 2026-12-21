@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 
 import "@/shared/tests/setup";
 
-import { handlers } from "./index";
+import { handlers } from "../tests";
 
 const tracksPath = (() => {
   const full = resolve(process.cwd(), "public/tracks.json");

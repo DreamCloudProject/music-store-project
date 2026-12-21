@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useSearch } from "@tanstack/react-router";
+import { Link, useParams, useSearch } from "@tanstack/react-router";
 import {
   startTransition,
   useCallback,
@@ -18,7 +18,9 @@ import { z } from "zod";
 import { mapCmsTracks, type Track } from "@/entities/track";
 import { useFavoriteSellerSkuIdsQuery } from "@/features/toggle-track-favorite";
 import { chunkList } from "@/shared/lib";
+import { Button } from "@/shared/ui/button";
 import { toPlayerBarTrack, usePlaybackStore } from "@/widgets/player-bar";
+import { PlaylistsPanel, usePlaylistsQuery } from "@/widgets/playlists";
 import { TracksFiltersPanel } from "@/widgets/tracks-filters";
 import { TracksTable } from "@/widgets/tracks-table";
 import {
@@ -51,6 +53,7 @@ function catalogCacheToItems(raw: unknown): CmsSellerSkuItem[] | null {
       id: z.string(),
       name: z.string().nullish(),
       searchTerms: z.string().optional(),
+      embeddedSku: z.looseObject({ id: z.string() }).nullish(),
       attributeValues: z
         .array(
           z.object({
@@ -80,18 +83,37 @@ export function TracksPage() {
   const currentTrackId = usePlaybackStore((state) => state.currentTrack?.id);
   const selectTrack = usePlaybackStore((state) => state.selectTrack);
   const setQueue = usePlaybackStore((state) => state.setQueue);
+  const { playlistId } = useParams({ strict: false }) as {
+    playlistId?: string;
+  };
   const {
-    search: urlSearch,
-    artists,
-    genres,
+    search: urlSearch = "",
+    artists = [],
+    genres = [],
     year,
-  } = useSearch({
-    from: "/_studio/",
-  });
+  } = useSearch({ strict: false }) as {
+    search?: string;
+    artists?: string[];
+    genres?: string[];
+    year?: string;
+  };
+  const { data: playlists = [] } = usePlaylistsQuery();
+  const activePlaylist = playlistId
+    ? playlists.find((p) => p.id === playlistId)
+    : undefined;
+
   const params = useMemo((): TracksUiParams => {
     const search = urlSearch.trim();
-    return { artists, genres, search, year };
-  }, [artists, genres, urlSearch, year]);
+    if (playlistId) {
+      return {
+        artists: [],
+        genres: [],
+        search,
+        playlistSkuIds: activePlaylist?.skuIds ?? [],
+      };
+    }
+    return { artists, genres, search, year, playlistSkuIds: [] };
+  }, [activePlaylist?.skuIds, artists, genres, playlistId, urlSearch, year]);
 
   const catalogQuery = useQuery({
     queryKey: ["tracks", "catalog-full"],
@@ -236,38 +258,83 @@ export function TracksPage() {
     }
   }, [tracks, fetchNextPage, hasNextPage, isFetchingNextPage]);
 
+  const pageTitle = activePlaylist?.title ?? "Треки";
+  const showPlaylists = !playlistId;
+
   return (
-    <section>
-      <h1 className="mb-[49px] text-[3rem] font-semibold leading-[64px]">
-        Треки
-      </h1>
+    <div className="flex min-w-0">
+      <section className="min-w-0 flex-1">
+        {playlistId ? (
+          <nav className="mb-[51px]" aria-label="Навигация">
+            <Button
+              asChild
+              variant="outline"
+              className="h-auto cursor-pointer gap-[3px] rounded-[60px] border-border-strong pt-[5.5px] pb-[9.5px] pl-[10px] pr-[15px] text-base font-normal leading-[1.15] tracking-[0.001em] text-fg shadow-none hover:border-accent-hover hover:bg-transparent hover:text-accent-hover active:border-accent-active active:bg-control-active-bg active:text-accent-active focus-visible:ring-0"
+            >
+              <Link
+                to="/"
+                search={{
+                  search: urlSearch,
+                  artists: [],
+                  genres: [],
+                  year: undefined,
+                }}
+                aria-label="Вернуться назад"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    d="M10 4 6 8l4 4"
+                  />
+                </svg>
+                Назад
+              </Link>
+            </Button>
+          </nav>
+        ) : null}
 
-      <div>
-        <TracksFiltersPanel />
-      </div>
+        <h1 className="mb-[49px] text-[3rem] font-semibold leading-[64px]">
+          {pageTitle}
+        </h1>
 
-      {isError ? (
-        <p className="mt-6 text-red-500">
-          Не удалось загрузить треки
-          {error instanceof Error ? `: ${error.message}` : ""}
-        </p>
-      ) : null}
-      {!isError && isFetching && !isFetchingNextPage && !isPending ? (
-        <p className="mt-2 text-sm text-white/50">Обновление…</p>
-      ) : null}
+        {showPlaylists ? (
+          <TracksFiltersPanel className="mb-0 min-[1300px]:mb-[51px]" />
+        ) : null}
 
-      {!isError ? (
-        <div className="mt-6">
-          <TracksTable
-            tracks={tracksWithFavorites}
-            isPending={isPending}
-            isFetchingNextPage={isFetchingNextPage}
-            sentinelRef={sentinelRef}
-            activeTrackId={currentTrackId}
-            onTrackSelect={(track) => selectTrack(toPlayerBarTrack(track))}
-          />
-        </div>
-      ) : null}
-    </section>
+        {showPlaylists ? <PlaylistsPanel layout="mobile" /> : null}
+
+        {isError ? (
+          <p className="mt-6 text-red-500">
+            Не удалось загрузить треки
+            {error instanceof Error ? `: ${error.message}` : ""}
+          </p>
+        ) : null}
+        {!isError && isFetching && !isFetchingNextPage && !isPending ? (
+          <p className="mt-2 text-sm text-white/50">Обновление…</p>
+        ) : null}
+
+        {!isError ? (
+          <div className="mt-6">
+            <TracksTable
+              tracks={tracksWithFavorites}
+              isPending={isPending}
+              isFetchingNextPage={isFetchingNextPage}
+              sentinelRef={sentinelRef}
+              activeTrackId={currentTrackId}
+              onTrackSelect={(track) => selectTrack(toPlayerBarTrack(track))}
+            />
+          </div>
+        ) : null}
+      </section>
+
+      {showPlaylists ? <PlaylistsPanel layout="desktop" /> : null}
+    </div>
   );
 }
