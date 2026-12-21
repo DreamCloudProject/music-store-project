@@ -1,0 +1,53 @@
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
+
+import { cn } from "../lib/utils";
+
+const {{camelCase name}}Variants = cva(
+  "inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground shadow-xs",
+        secondary: "bg-secondary text-secondary-foreground",
+        outline: "border border-input bg-background",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
+
+/**
+ * Пропсы компонента {{pascalCase name}}.
+ */
+export interface {{pascalCase name}}Props
+  extends
+    React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof {{camelCase name}}Variants> {
+  /** Рендерить дочерний элемент через Radix Slot вместо `<div>`, наследуя стили и пропсы. */
+  asChild?: boolean;
+}
+
+/**
+ * {{pascalCase name}} — базовый UI-примитив дизайн-системы (FSD `shared/ui`).
+ */
+const {{pascalCase name}} = React.forwardRef<HTMLDivElement, {{pascalCase name}}Props>(
+  ({ className, variant, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : "div";
+
+    return (
+      <Comp
+        data-slot="{{kebabCase name}}"
+        className={cn({{camelCase name}}Variants({ variant }), className)}
+        ref={ref}
+        {...props}
+      />
+    );
+  },
+);
+{{pascalCase name}}.displayName = "{{pascalCase name}}";
+
+export { {{pascalCase name}}, {{camelCase name}}Variants };

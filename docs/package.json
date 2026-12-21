@@ -1,0 +1,43 @@
+{
+  "name": "music-store-docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "preview": "node scripts/preview-static.mjs",
+    "test:smoke": "playwright test",
+    "install:browser": "playwright install chromium",
+    "typecheck": "tsc --noEmit",
+    "data:sync": "node scripts/sync-data.mjs",
+    "data:check": "node scripts/sync-data.mjs --check",
+    "check": "npm run data:check && npm run typecheck",
+    "prebuild": "npm run data:sync",
+    "postbuild": "pagefind --site out --output-path out/_pagefind",
+    "postinstall": "patch-package"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "nextra": "4.6.1",
+    "nextra-theme-docs": "4.6.1",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.61.1",
+    "@types/node": "^24.10.1",
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "pagefind": "^1.6.0",
+    "patch-package": "8.0.1",
+    "prettier": "3.8.3",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "katex": "^0.19.1",
+    "minimatch": "^11.0.9",
+    "postcss": "^8.5.33",
+    "zod": "^4.6.6"
+  }
+}

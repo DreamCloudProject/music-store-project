@@ -1,0 +1,33 @@
+name: Design Tokens
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # @xstate/react@3 пока не объявляет поддержку React 19.
+      - run: npm ci --legacy-peer-deps
+      - run: npm run tokens:check
+      - name: Проверка синхронизации дизайн-сетов
+        run: npm run tokens:sync:check
+      - name: Проверка синхронизации HTML-макета
+        run: npm run tokens:sync:html:check
+      - name: Проверка дрейфа компонентов
+        run: npm run design:drift:components:strict
+      - run: npm run ci:typecheck
+      - run: npm run test:unit -- src/shared/tests/unit --maxWorkers=1
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:storybook -- src/shared/tests/stories/DesignTokens.stories.tsx --maxWorkers=1
+      - run: npx playwright test src/app/tests/e2e/design-tokens.spec.ts src/app/tests/e2e/design-drift.spec.ts --workers=1 --reporter=list
