@@ -75,6 +75,7 @@ describe("AppSidebar", () => {
       "true",
     );
     expect(screen.getByText("Главное")).toBeVisible();
+    expect(screen.getByText("Query cache")).toBeVisible();
   });
 
   it("prefetch-колбэки прокидываются в навигацию", () => {

@@ -2,6 +2,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   parseSearchWith,
   redirect,
@@ -154,6 +155,15 @@ const myTracksRoute = createRoute({
   component: FavoriteProjectionGate,
 });
 
+const queryCacheRoute = createRoute({
+  getParentRoute: () => studioRoute,
+  path: "/query-cache",
+  component: lazyRouteComponent(
+    () => import("@/pages/query-cache"),
+    "QueryCachePage",
+  ),
+});
+
 export const router = createRouter({
   defaultNotFoundComponent: NotFoundPage,
   basepath: normalizeString("/", "/", import.meta.env.BASE_URL, "/", ""),
@@ -161,7 +171,12 @@ export const router = createRouter({
     signInRoute,
     signUpRoute,
     verifyCodeRoute,
-    studioRoute.addChildren([indexRoute, playlistRoute, myTracksRoute]),
+    studioRoute.addChildren([
+      indexRoute,
+      playlistRoute,
+      myTracksRoute,
+      queryCacheRoute,
+    ]),
   ]),
   parseSearch: parseSearchWith(JSON.parse),
   stringifySearch: (search) =>
