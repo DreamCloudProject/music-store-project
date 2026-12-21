@@ -9,7 +9,17 @@ import checkFile from "eslint-plugin-check-file";
 import path from "node:path";
 
 export default defineConfig([
-  globalIgnores(["dist", "public/mockServiceWorker.js"]),
+  globalIgnores([
+    "dist",
+    "storybook-static",
+    "playwright-report",
+    "test-results",
+    "coverage",
+    "docs/.next",
+    "docs/out",
+    "docs/next-env.d.ts",
+    "public/mockServiceWorker.js",
+  ]),
   {
     files: ["**/*.{ts,tsx,js,jsx}"],
     extends: [
@@ -342,6 +352,12 @@ export default defineConfig([
     },
     plugins: {
       "check-file": checkFile,
+    },
+  },
+  {
+    files: ["docs/**/*.{ts,tsx}"],
+    rules: {
+      "react-refresh/only-export-components": "off",
     },
   },
   {

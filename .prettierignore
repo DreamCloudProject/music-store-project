@@ -1,10 +1,22 @@
 node_modules/
 dist/
+storybook-static/
+docs/.next/
+docs/out/
+playwright-report/
+test-results/
 build/
 coverage/
+.kilo/
 *.log
 .DS_Store
 package-lock.json
 
 scripts/msw/worker-fetch-patch.js
 public/musiclab.html
+
+# Handlebars-шаблоны генераторов Plop не являются исходниками Prettier
+plop-templates/
+
+# Рабочие справки и черновики планов агента
+plans/

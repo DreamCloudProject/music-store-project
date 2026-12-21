@@ -16,6 +16,9 @@ public/tracks.json
 scripts/tracks/data/
 dist-ssr
 storybook-static
+docs/.next/
+docs/out/
+docs/tsconfig.tsbuildinfo
 playwright-report
 test-results
 coverage
