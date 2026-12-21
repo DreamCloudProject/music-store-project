@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { cva } from "class-variance-authority";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -12,27 +14,53 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { ScrollArea } from "../ui/scroll-area";
+import { Skeleton } from "../ui/skeleton";
+import { StaleRefetchText } from "../ui/stale-refetch-text";
 import { cn } from "../lib/utils";
 
+/** Пункт меню выбора фильтра. */
 export interface FilterSelectOption {
+  /** Уникальное значение пункта в списке. */
   value: string;
+  /** Видимый текст пункта. */
   label: string;
 }
 
 interface FilterSelectPropsBase {
+  /** Пункты в порядке отображения, включая уже загруженные страницы. */
   options: FilterSelectOption[];
+  /** Видимый текст кнопки открытия меню. */
   triggerLabel: string;
+  /** Располагает пункты в горизонтальной ленте вместо вертикального списка. */
   horizontal?: boolean;
+  /** Показывает индикаторы выбора, не меняя семантику пунктов. */
   showControls?: boolean;
   /** Приоритет драга (карусель): не открывать на pointerdown, только тап без сдвига. */
   preferDrag?: boolean;
-  hasNextPage?: boolean;
+  /** Показывает заглушки, пока данные загружаются впервые. */
+  isPending?: boolean;
+  /** Показывает заглушки в конце списка при загрузке следующей страницы. */
   isFetchingNextPage?: boolean;
-  onLoadMore?: () => void;
+  /** Указывает, что можно запросить следующую страницу. */
+  hasNextPage?: boolean;
+  /**
+   * Запрашивает следующую страницу при достижении конца вертикального списка
+   * или если открытый список не прокручивается по вертикали. Только при `hasNextPage` и вне загрузки.
+   */
+  onEndReached?: () => void;
+  /** Значения устаревших пунктов: визуально приглушены, но остаются выбираемыми. */
+  placeholderValues?: ReadonlySet<string>;
+  /** Переопределяет доступное имя кнопки открытия меню. */
   "aria-label"?: string;
+  /** Дополнительные классы внешнего контейнера. */
   className?: string;
 }
 
+/**
+ * Множественный выбор: `selected` хранит набор значений, `onSelectedChange` получает новый набор.
+ * Непустой `value` становится первым в наборе; `onValueChange` получает первый элемент
+ * нового набора или пустую строку, если выбор сброшен.
+ */
 export type FilterSelectPropsMulti = FilterSelectPropsBase & {
   multiselect: true;
   selected: string[];
@@ -48,6 +76,11 @@ export type FilterSelectPropsMulti = FilterSelectPropsBase & {
       }
   );
 
+/**
+ * Одиночный выбор: `value` хранит выбранное значение, `onValueChange` получает новое значение
+ * или пустую строку при сбросе. Необязательная пара `selected` / `onSelectedChange`
+ * синхронизируется как список из одного элемента или пустой список.
+ */
 export type FilterSelectPropsSingle = FilterSelectPropsBase & {
   multiselect: false;
   value?: string;
@@ -63,6 +96,7 @@ export type FilterSelectPropsSingle = FilterSelectPropsBase & {
       }
   );
 
+/** Режим выбора определяется пропсом `multiselect`. */
 export type FilterSelectProps =
   | FilterSelectPropsMulti
   | FilterSelectPropsSingle;
@@ -100,6 +134,30 @@ function updateSelection(
   return nextValue;
 }
 
+const filterSelectIndicatorClasses = cva("", {
+  variants: {
+    showControls: {
+      true: "pl-[31px] pr-0 [&>span]:left-0 [&>span]:h-[19px] [&>span]:w-[19px] [&>span]:border [&>span]:border-current",
+      false: "[&>span]:hidden pl-0 pr-0",
+    },
+    multiselect: { true: null, false: null },
+  },
+  compoundVariants: [
+    {
+      showControls: true,
+      multiselect: true,
+      class:
+        "[&>span]:rounded-sm [&_svg]:text-current [&_svg]:size-[15px] [&_svg]:stroke-[3]",
+    },
+    {
+      showControls: true,
+      multiselect: false,
+      class: "[&>span]:rounded-full [&_svg]:hidden",
+    },
+  ],
+});
+
+/** Управляемый выбор одного или нескольких фильтров из виртуализированного меню. */
 export function FilterSelect(props: FilterSelectProps) {
   const {
     options,
@@ -107,15 +165,18 @@ export function FilterSelect(props: FilterSelectProps) {
     horizontal = false,
     showControls = false,
     preferDrag = false,
-    hasNextPage = false,
+    isPending = false,
     isFetchingNextPage = false,
-    onLoadMore,
+    hasNextPage = false,
+    onEndReached,
+    placeholderValues,
     "aria-label": ariaLabel,
     className,
   } = props;
 
   const [open, setOpen] = React.useState(false);
-  const viewportRef = React.useRef<HTMLDivElement>(null);
+  const [scrollElement, setScrollElement] =
+    React.useState<HTMLDivElement | null>(null);
   const trackRef = React.useRef<{
     id: number;
     x: number;
@@ -139,26 +200,6 @@ export function FilterSelect(props: FilterSelectProps) {
     return () => window.removeEventListener("pointermove", onMove);
   }, [preferDrag]);
 
-  const tryLoadMore = React.useCallback(() => {
-    if (!hasNextPage || isFetchingNextPage) return;
-    onLoadMore?.();
-  }, [hasNextPage, isFetchingNextPage, onLoadMore]);
-
-  React.useEffect(() => {
-    if (!open || !hasNextPage || isFetchingNextPage) return;
-    const id = requestAnimationFrame(() => {
-      const viewport =
-        viewportRef.current ??
-        document.querySelector<HTMLElement>(
-          "[data-radix-scroll-area-viewport]",
-        );
-      if (!viewport || viewport.scrollHeight <= viewport.clientHeight + 2) {
-        tryLoadMore();
-      }
-    });
-    return () => cancelAnimationFrame(id);
-  }, [hasNextPage, isFetchingNextPage, open, options.length, tryLoadMore]);
-
   const selected = props.value
     ? [
         props.value,
@@ -167,6 +208,65 @@ export function FilterSelect(props: FilterSelectProps) {
     : (props.selected ?? []);
   const value = props.value ?? selected[0] ?? "";
   const selectedSet = new Set(selected);
+  const tailSkeletons = isPending || isFetchingNextPage ? 5 : 0;
+  const count = options.length + tailSkeletons;
+  const rowSize = horizontal ? 140 : 52;
+  // eslint-disable-next-line react-hooks/incompatible-library -- tanstack virtual
+  const rowVirtualizer = useVirtualizer({
+    count,
+    horizontal,
+    getScrollElement: () => scrollElement,
+    estimateSize: () => rowSize,
+    overscan: horizontal ? 8 : 2,
+    enabled: open && count > 0,
+    initialRect: horizontal
+      ? { width: 400, height: 24 }
+      : { width: 200, height: 233 },
+  });
+  React.useLayoutEffect(() => {
+    if (!open || scrollElement == null) return;
+    if (scrollElement.clientHeight === 0 && scrollElement.clientWidth === 0) {
+      return;
+    }
+    rowVirtualizer.measure();
+  }, [open, count, scrollElement, rowVirtualizer]);
+  const measuredRows = rowVirtualizer.getVirtualItems();
+  const virtualRows =
+    measuredRows.length > 0
+      ? measuredRows
+      : Array.from({ length: Math.min(count, 12) }, (_, index) => ({
+          index,
+          key: index,
+          start: index * rowSize,
+          size: rowSize,
+          end: (index + 1) * rowSize,
+          lane: 0,
+        }));
+  const listSize = count * rowSize;
+  const tryLoadMore = React.useCallback(() => {
+    if (!hasNextPage || isFetchingNextPage || isPending) return;
+    onEndReached?.();
+  }, [hasNextPage, isFetchingNextPage, isPending, onEndReached]);
+  React.useEffect(() => {
+    if (!open || !hasNextPage || isFetchingNextPage || isPending) return;
+    const id = requestAnimationFrame(() => {
+      if (
+        !scrollElement ||
+        scrollElement.scrollHeight <= scrollElement.clientHeight + 2
+      ) {
+        tryLoadMore();
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [
+    open,
+    hasNextPage,
+    isFetchingNextPage,
+    isPending,
+    options.length,
+    scrollElement,
+    tryLoadMore,
+  ]);
   const triggerAriaLabel = props.multiselect
     ? (ariaLabel ??
       (selected.length
@@ -181,8 +281,9 @@ export function FilterSelect(props: FilterSelectProps) {
       variant="outline"
       className={triggerClassName}
       aria-label={triggerAriaLabel}
-      aria-haspopup={preferDrag ? "menu" : undefined}
-      aria-expanded={preferDrag ? open : undefined}
+      {...(preferDrag
+        ? { "aria-haspopup": "menu" as const, "aria-expanded": open }
+        : {})}
       onPointerDown={
         preferDrag
           ? (event) => {
@@ -231,7 +332,7 @@ export function FilterSelect(props: FilterSelectProps) {
 
   return (
     <div className={cn("relative", className)}>
-      <DropdownMenu open={preferDrag ? open : undefined} onOpenChange={setOpen}>
+      <DropdownMenu open={open} onOpenChange={setOpen}>
         {preferDrag ? (
           <span className="relative inline-flex">
             {triggerButton}
@@ -262,11 +363,15 @@ export function FilterSelect(props: FilterSelectProps) {
         <DropdownMenuContent
           align="start"
           sideOffset={10}
+          aria-busy={isPending || isFetchingNextPage}
           className="w-auto min-w-[200px] max-w-[300%] rounded-[12px] border-0 bg-cover-bg p-[34px] text-fg shadow-none"
-          onCloseAutoFocus={(e: Event) => e.preventDefault()}
+          onCloseAutoFocus={
+            preferDrag ? (e: Event) => e.preventDefault() : undefined
+          }
         >
           <ScrollArea
-            viewportRef={viewportRef}
+            viewportRef={setScrollElement}
+            scrollbarOrientation={horizontal ? "horizontal" : "vertical"}
             onViewportScroll={(event) => {
               if (horizontal) return;
               const viewport = event.currentTarget;
@@ -281,16 +386,11 @@ export function FilterSelect(props: FilterSelectProps) {
             }}
             onWheel={(event) => {
               if (horizontal) return;
-              const viewport =
-                viewportRef.current ??
-                (event.currentTarget.querySelector(
-                  "[data-radix-scroll-area-viewport]",
-                ) as HTMLElement | null);
-              if (!viewport) return;
+              if (!scrollElement) return;
               const atBottom =
-                viewport.scrollHeight -
-                  viewport.scrollTop -
-                  viewport.clientHeight <
+                scrollElement.scrollHeight -
+                  scrollElement.scrollTop -
+                  scrollElement.clientHeight <
                 2;
               if (atBottom && event.deltaY > 0) tryLoadMore();
             }}
@@ -298,7 +398,7 @@ export function FilterSelect(props: FilterSelectProps) {
               "text-xl leading-[1.2] w-full min-h-0 min-w-0",
               horizontal
                 ? "h-[calc(1.2em+1px)]"
-                : hasNextPage || options.length > 5
+                : hasNextPage || options.length > 5 || isPending
                   ? "h-[calc(5*1.2em+4*28px+1px)]"
                   : "max-h-[calc(5*1.2em+4*28px+1px)]",
             )}
@@ -317,59 +417,100 @@ export function FilterSelect(props: FilterSelectProps) {
                         ),
                     }),
                 className: cn(
-                  "tracks-filter-list m-0 p-0 text-xl font-normal leading-[1.2] text-fg outline-none",
-                  !horizontal
-                    ? "flex flex-col gap-7 pr-5"
-                    : "flex flex-row gap-6",
+                  "tracks-filter-list relative m-0 p-0 text-xl font-normal leading-[1.2] text-fg outline-none",
+                  !horizontal && "pr-5",
                 ),
+                style: horizontal
+                  ? {
+                      width: listSize,
+                      height: "1.2em",
+                    }
+                  : {
+                      height: listSize,
+                      width: "100%",
+                    },
               },
-              ...options.map((opt) =>
-                React.createElement(
-                  (props.multiselect
-                    ? DropdownMenuCheckboxItem
-                    : DropdownMenuRadioItem) as React.ElementType,
-                  {
-                    key: opt.value,
-                    ...(props.multiselect
-                      ? {
-                          checked: selectedSet.has(opt.value),
-                          onCheckedChange: () => {
-                            updateSelection(
-                              props,
-                              toggleSelected(selected, opt.value),
-                            );
-                          },
-                        }
-                      : {
-                          value: opt.value,
-                        }),
-                    onSelect: (e: Event) => e.preventDefault(),
-                    className: cn(
-                      cn(
-                        "flex cursor-pointer items-center gap-3 rounded-sm px-0 py-0 text-xl leading-[1.2] text-fg outline-none transition-colors select-text !bg-transparent hover:!text-accent-hover focus:!bg-transparent data-[highlighted]:!bg-transparent data-[highlighted]:text-accent-hover",
-                        selectedSet.has(opt.value) &&
-                          "text-accent-selected underline underline-offset-[3px] hover:no-underline hover:!text-accent-hover data-[highlighted]:text-accent-hover",
-                      ),
-                      showControls
-                        ? cn(
-                            "pl-[31px] pr-0 [&>span]:left-0 [&>span]:h-[19px] [&>span]:w-[19px] [&>span]:border [&>span]:border-current",
-                            props.multiselect
-                              ? "[&>span]:rounded-sm [&_svg]:text-current [&_svg]:size-[15px] [&_svg]:stroke-[3]"
-                              : "[&>span]:rounded-full [&_svg]:hidden",
-                          )
-                        : "[&>span]:hidden pl-0 pr-0",
-                    ),
-                  },
-                  opt.label,
-                ),
-              ),
-              hasNextPage || isFetchingNextPage
-                ? React.createElement("div", {
-                    key: "filter-select-sentinel",
-                    "aria-hidden": true,
-                    className: "h-4 shrink-0",
-                  })
-                : null,
+              virtualRows.map((virtualRow) => {
+                const opt =
+                  virtualRow.index < options.length
+                    ? options[virtualRow.index]
+                    : undefined;
+                const isPlaceholder =
+                  opt != null && (placeholderValues?.has(opt.value) ?? false);
+                return (
+                  <div
+                    key={
+                      opt
+                        ? isPlaceholder
+                          ? `ph-${opt.value}`
+                          : opt.value
+                        : `skeleton-${virtualRow.index}`
+                    }
+                    data-index={virtualRow.index}
+                    className={cn(
+                      "absolute top-0 left-0",
+                      isPlaceholder && "opacity-80",
+                      horizontal
+                        ? virtualRow.index < count - 1 && "pr-6"
+                        : virtualRow.index < count - 1 && "pb-7",
+                    )}
+                    style={{
+                      height: horizontal ? "1.2em" : virtualRow.size,
+                      width: horizontal ? virtualRow.size : "100%",
+                      transform: horizontal
+                        ? `translateX(${virtualRow.start}px)`
+                        : `translateY(${virtualRow.start}px)`,
+                    }}
+                  >
+                    {opt ? (
+                      React.createElement(
+                        (props.multiselect
+                          ? DropdownMenuCheckboxItem
+                          : DropdownMenuRadioItem) as React.ElementType,
+                        {
+                          ...(props.multiselect
+                            ? {
+                                checked: selectedSet.has(opt.value),
+                                onCheckedChange: () => {
+                                  updateSelection(
+                                    props,
+                                    toggleSelected(selected, opt.value),
+                                  );
+                                },
+                              }
+                            : {
+                                value: opt.value,
+                              }),
+                          onSelect: (e: Event) => e.preventDefault(),
+                          className: cn(
+                            cn(
+                              "flex cursor-pointer items-center gap-3 rounded-sm px-0 py-0 text-xl leading-[1.2] text-fg outline-none transition-colors select-text !bg-transparent hover:!text-fg dark:hover:!text-accent-hover focus:!bg-transparent data-[highlighted]:!bg-transparent data-[highlighted]:text-fg dark:data-[highlighted]:text-accent-hover data-[highlighted]:ring-2 data-[highlighted]:ring-fg data-[highlighted]:ring-inset",
+                              selectedSet.has(opt.value) &&
+                                "dark:text-accent-selected underline underline-offset-[3px] hover:no-underline",
+                            ),
+                            filterSelectIndicatorClasses({
+                              showControls,
+                              multiselect: props.multiselect,
+                            }),
+                          ),
+                        },
+                        <StaleRefetchText
+                          as="p"
+                          active={isPlaceholder}
+                          className="m-0"
+                        >
+                          {opt.label}
+                        </StaleRefetchText>,
+                      )
+                    ) : (
+                      <Skeleton
+                        className="h-[1.2em] w-[8em] rounded-[2px]"
+                        aria-hidden
+                      />
+                    )}
+                  </div>
+                );
+              }),
             )}
           </ScrollArea>
         </DropdownMenuContent>

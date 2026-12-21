@@ -1,10 +1,18 @@
 export {
   fetchTracksByIds,
-  fetchTracksCatalogAll,
   fetchTracksPage,
   parseTracksRequestBody,
-  tracksCatalogCacheTtlMs,
 } from "./api/tracks.api";
+export {
+  isCatalogTracksParams,
+  missingTracksQueryOptions,
+  parkSlicedTracksListPages,
+  parkTracksListPageOrphans,
+  prefetchTracksList,
+  rememberTrack,
+  usePotentialTracksQuery,
+  useTracksListQuery,
+} from "./api/tracks.query";
 export type {
   CmsSearchResultPayload,
   CmsSellerSkuItem,

@@ -15,5 +15,9 @@ describe("fetchTracksPage", () => {
         id: expect.any(String),
       }),
     );
+    const genre = page.items[0]?.attributeValues?.find(
+      (av) => av.attributeId === "genre",
+    );
+    expect(genre?.mswTranslations?.some((row) => row.text.trim())).toBe(true);
   });
 });

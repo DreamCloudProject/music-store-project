@@ -1,48 +1,62 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-
 import {
-  fetchArtistProductsPage,
-  fetchTrackFilters,
-} from "../api/track-filters.api";
-import type { TrackFiltersResponse } from "../api/track-filters.types";
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-export function useTrackFiltersQuery() {
-  return useQuery<
-    TrackFiltersResponse,
-    Error,
-    TrackFiltersResponse,
-    readonly ["track-filters"]
-  >({
-    queryKey: ["track-filters"],
-    queryFn: fetchTrackFilters,
-    placeholderData: {
-      genres: [{ value: "dance-pop", label: "Dance Pop" }],
-      years: [
-        { value: "newer", label: "Более новые" },
-        { value: "older", label: "Более старые" },
-      ],
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    gcTime: 1000 * 60 * 5,
+import { fetchTrackFilterPage } from "../api/track-filters.api";
+import type {
+  FilterOption,
+  FilterOptionsPageResponse,
+  TrackFilterKind,
+} from "../api/track-filters.types";
+
+export function usePotentialFilterOptionsQuery(kind: TrackFilterKind) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: ["track-filters", kind, "potential"],
+    queryFn: async () =>
+      queryClient.getQueryData<FilterOption[]>([
+        "track-filters",
+        kind,
+        "potential",
+      ]) ?? [],
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 30,
+    initialData: [] as FilterOption[],
   });
 }
 
-export function useArtistProductsQuery() {
-  return useInfiniteQuery({
-    queryKey: ["track-filters", "artists"] as const,
-    queryFn: ({ pageParam }) =>
-      fetchArtistProductsPage({ offset: pageParam, limit: 5 }),
+export function useTrackFilterOptionsQuery(kind: TrackFilterKind) {
+  const queryClient = useQueryClient();
+  return useInfiniteQuery<
+    FilterOptionsPageResponse,
+    Error,
+    FilterOption[],
+    readonly ["track-filters", TrackFilterKind],
+    number
+  >({
+    queryKey: ["track-filters", kind],
+    queryFn: async ({ pageParam }) => {
+      const page = await fetchTrackFilterPage({
+        kind,
+        offset: pageParam,
+        limit: 5,
+      });
+      queryClient.setQueryData(
+        ["track-filters", kind, "potential"],
+        (current: FilterOption[] | undefined) => {
+          const seen = new Set(page.items.map((item) => item.value));
+          return (current ?? []).filter((option) => !seen.has(option.value));
+        },
+      );
+      return page;
+    },
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-    placeholderData: {
-      pages: [{ items: [], nextOffset: null }],
-      pageParams: [0],
-    },
-    staleTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
-    gcTime: 1000 * 60 * 5,
+    select: (infinite) => infinite.pages.flatMap((page) => page.items),
+    staleTime: 1000 * 60 * 30,
+    gcTime: 1000 * 60 * 30,
+    refetchOnWindowFocus: false,
   });
 }

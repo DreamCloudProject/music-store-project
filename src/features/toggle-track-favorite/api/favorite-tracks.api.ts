@@ -36,7 +36,7 @@ async function postSellerFavorite(
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    return null;
+    throw new Error("Invalid JSON in favorites response");
   }
 }
 
@@ -75,7 +75,23 @@ function parseFavoriteSkuIds(raw: unknown): string[] {
 }
 
 export async function fetchFavoriteSellerSkuIds(): Promise<string[]> {
-  return parseFavoriteSkuIds(await postSellerFavorite("getFavoriteSellerSKUs"));
+  const raw = await postSellerFavorite("getFavoriteSellerSKUs");
+  if (raw == null) return [];
+  const validate = (value: unknown): boolean => {
+    if (typeof value === "string") return Boolean(value.trim());
+    if (Array.isArray(value)) return value.every(validate);
+    if (typeof value !== "object" || value === null) return false;
+    const object = value as Record<string, unknown>;
+    if (typeof object.id === "string" && object.id.trim()) return true;
+    const fields = ["result", "data", "content", "items"].filter((field) =>
+      Object.hasOwn(object, field),
+    );
+    return (
+      fields.length > 0 && fields.every((field) => validate(object[field]))
+    );
+  };
+  if (!validate(raw)) throw new Error("Invalid favorites membership response");
+  return parseFavoriteSkuIds(raw);
 }
 
 export async function fetchAddFavoriteSellerSku(

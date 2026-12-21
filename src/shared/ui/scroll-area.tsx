@@ -3,31 +3,56 @@ import * as ScrollAreaPrimitive from "@radix-ui/react-scroll-area";
 
 import { cn } from "../lib/utils";
 
+/**
+ * ScrollArea — обёртка над Radix ScrollArea со скрытым нативным скроллбаром.
+ *
+ * @prop viewportRef — ref на элемент Viewport (прокручиваемая область).
+ * @prop scrollbarOrientation — ориентация полосы прокрутки: "vertical" | "horizontal", по умолчанию "vertical".
+ * @prop onViewportScroll — обработчик события scroll элемента Viewport.
+ */
 const ScrollArea = React.forwardRef<
   React.ComponentRef<typeof ScrollAreaPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.Root> & {
     viewportRef?: React.Ref<HTMLDivElement>;
+    scrollbarOrientation?: "vertical" | "horizontal";
     onViewportScroll?: React.UIEventHandler<HTMLDivElement>;
   }
->(({ className, children, viewportRef, onViewportScroll, ...props }, ref) => (
-  <ScrollAreaPrimitive.Root
-    ref={ref}
-    className={cn("relative overflow-hidden", className)}
-    {...props}
-  >
-    <ScrollAreaPrimitive.Viewport
-      ref={viewportRef}
-      className="h-full min-h-0 w-full rounded-[inherit]"
-      onScroll={onViewportScroll}
+>(
+  (
+    {
+      className,
+      children,
+      viewportRef,
+      scrollbarOrientation = "vertical",
+      onViewportScroll,
+      ...props
+    },
+    ref,
+  ) => (
+    <ScrollAreaPrimitive.Root
+      ref={ref}
+      className={cn("relative overflow-hidden", className)}
+      {...props}
     >
-      {children}
-    </ScrollAreaPrimitive.Viewport>
-    <ScrollBar />
-    <ScrollAreaPrimitive.Corner className="bg-transparent" />
-  </ScrollAreaPrimitive.Root>
-));
+      <ScrollAreaPrimitive.Viewport
+        ref={viewportRef}
+        className="h-full min-h-0 w-full rounded-[inherit]"
+        onScroll={onViewportScroll}
+      >
+        {children}
+      </ScrollAreaPrimitive.Viewport>
+      <ScrollBar orientation={scrollbarOrientation} />
+      <ScrollAreaPrimitive.Corner className="bg-transparent" />
+    </ScrollAreaPrimitive.Root>
+  ),
+);
 ScrollArea.displayName = ScrollAreaPrimitive.Root.displayName;
 
+/**
+ * ScrollBar — полоса прокрутки внутри ScrollArea.
+ *
+ * @prop orientation — ориентация полосы прокрутки: "vertical" | "horizontal", по умолчанию "vertical".
+ */
 const ScrollBar = React.forwardRef<
   React.ComponentRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>,
   React.ComponentPropsWithoutRef<typeof ScrollAreaPrimitive.ScrollAreaScrollbar>

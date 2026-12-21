@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "../..");
-const cacheDir = path.join(__dirname, ".cache");
-const cacheCsv = path.join(cacheDir, "spotify_songs.csv");
+const cursorDir = path.join(root, ".cursor");
+const cacheCsv = path.join(cursorDir, "spotify_songs.csv");
 const outJson = path.join(root, "public", "tracks.json");
 const sampleJson = path.join(root, "public", "tracks.sample.json");
 
@@ -107,8 +107,8 @@ function yearToEpoch(year) {
 }
 
 async function ensureCsv() {
-  fs.mkdirSync(cacheDir, { recursive: true });
-  const tmpDownloaded = path.join(__dirname, ".spotify_songs.csv.tmp");
+  fs.mkdirSync(cursorDir, { recursive: true });
+  const tmpDownloaded = path.join(cursorDir, "spotify_songs.csv.tmp");
   if (fs.existsSync(tmpDownloaded) && !fs.existsSync(cacheCsv)) {
     fs.renameSync(tmpDownloaded, cacheCsv);
   }
@@ -150,6 +150,7 @@ function buildCatalog(rows, header) {
       artist,
       album: album || title,
       subgenre,
+      playlistGenre: cols[col.playlist_genre]?.trim() || "",
       genreId,
       genreLabel: titleCaseGenre(subgenre),
       popularity,
@@ -203,9 +204,17 @@ function buildCatalog(rows, header) {
 
   const artistIds = new Map();
   const genreMeta = new Map();
+  for (const track of picked) {
+    if (!genreMeta.has(track.genreId)) {
+      genreMeta.set(track.genreId, track.genreLabel);
+    }
+  }
+  const idToSku = new Map();
   const content = picked.map((track, index) => {
     const n = index + 1;
     const skuId = `sellerSku${n}`;
+    const skuKey = slugify(`${track.artist}-${track.title}`) || `track-${n}`;
+    idToSku.set(track.trackId, skuKey);
     let artistId = artistIds.get(track.artist);
     if (!artistId) {
       artistId = `av-artist-${slugify(track.artist) || `a${artistIds.size + 1}`}`;
@@ -215,9 +224,7 @@ function buildCatalog(rows, header) {
       }
       artistIds.set(track.artist, artistId);
     }
-    if (!genreMeta.has(track.genreId)) {
-      genreMeta.set(track.genreId, track.genreLabel);
-    }
+    const genreLabel = genreMeta.get(track.genreId) ?? track.genreLabel;
 
     const createdDate = yearToEpoch(track.year);
     const productId = slugify(track.artist) || `artist-${n}`;
@@ -247,10 +254,10 @@ function buildCatalog(rows, header) {
         },
       ],
       imageURLs: [],
-      keywords: track.genreLabel,
+      keywords: genreLabel,
       searchTerms,
       embeddedSku: {
-        id: slugify(`${track.artist}-${track.title}`) || `track-${n}`,
+        id: skuKey,
         name: null,
         repositoryName: "SKURepository",
       },
@@ -303,6 +310,10 @@ function buildCatalog(rows, header) {
           maxValue: 0,
           active: true,
           checked: "checked",
+          mswTranslations: [
+            { text: genreLabel, lang: { isoCode: "ru" } },
+            { text: genreLabel, lang: { isoCode: "en" } },
+          ],
         },
       ],
       logicalTypeFilters: "",
@@ -319,6 +330,8 @@ function buildCatalog(rows, header) {
 
   return {
     content,
+    picked,
+    idToSku,
     genreLabels: Object.fromEntries(genreMeta),
     stats: {
       tracks: content.length,
@@ -349,7 +362,10 @@ const csvPath = await ensureCsv();
 const text = fs.readFileSync(csvPath, "utf8");
 const table = parseCsv(text);
 const header = table[0] ?? [];
-const { content, genreLabels, stats } = buildCatalog(table.slice(1), header);
+const { content, picked, idToSku, genreLabels, stats } = buildCatalog(
+  table.slice(1),
+  header,
+);
 
 const payload = {
   ...toPayload(content),
@@ -361,57 +377,173 @@ const payload = {
   },
 };
 
-const skuIds = content.map((item) => item.embeddedSku?.id).filter(Boolean);
+function skuIdsByPopularity(tracks, limit) {
+  return [...tracks]
+    .sort(
+      (a, b) => b.popularity - a.popularity || a.title.localeCompare(b.title),
+    )
+    .slice(0, limit)
+    .map((track) => idToSku.get(track.trackId))
+    .filter(Boolean);
+}
 
-const playlistDefs = [
-  {
-    id: "playlist-current-day",
-    text: "Плейлист дня",
-    searchTerms: "Daily Playlist,Плейлист дня",
-    titles: { ru: "Плейлист дня", en: "Daily Playlist" },
-  },
-  {
-    id: "top-100-dance",
-    text: "Танцевальные хиты",
-    searchTerms: "Top 100 (Dance),Танцевальные хиты",
-    titles: { ru: "Танцевальные хиты", en: "Top 100 (Dance)" },
-  },
-  {
-    id: "indie-charge",
-    text: "Инди-заряд",
-    searchTerms: "Indie Charge,Инди-заряд",
-    titles: { ru: "Инди-заряд", en: "Indie Charge" },
-  },
+function isDanceTrack(track) {
+  const genre = track.playlistGenre.toLowerCase();
+  const sub = track.subgenre.toLowerCase();
+  return (
+    genre === "edm" ||
+    sub.includes("dance") ||
+    sub.includes("tropical") ||
+    sub.includes("reggaeton") ||
+    sub.includes("electro house") ||
+    sub.includes("pop edm")
+  );
+}
+
+function isIndieTrack(track) {
+  const sub = track.subgenre.toLowerCase();
+  return sub.includes("indie") || sub === "permanent wave";
+}
+
+function playlistProduct(def, skuIds) {
+  const uniqueIds = [...new Set(skuIds.filter(Boolean))];
+  return {
+    id: def.id,
+    name: null,
+    active: true,
+    searchTerms: def.searchTerms,
+    translations: [
+      { text: def.titles.ru, lang: { isoCode: "ru" } },
+      { text: def.titles.en, lang: { isoCode: "en" } },
+    ],
+    alias: "Product",
+    parentCategories: ["playlists"],
+    skuIds: uniqueIds,
+    imageURLs: [],
+    text: def.text,
+  };
+}
+
+const col = Object.fromEntries(header.map((h, i) => [h, i]));
+const sourceGroups = new Map();
+for (const cols of table.slice(1)) {
+  const name = cols[col.playlist_name]?.trim();
+  const trackId = cols[col.track_id]?.trim();
+  const sku = idToSku.get(trackId);
+  if (!name || !sku) continue;
+  const popularity = Number(cols[col.track_popularity] || 0);
+  let group = sourceGroups.get(name);
+  if (!group) {
+    group = { skuPop: new Map(), popularitySum: 0 };
+    sourceGroups.set(name, group);
+  }
+  const prev = group.skuPop.get(sku);
+  if (prev == null) {
+    group.skuPop.set(sku, popularity);
+    group.popularitySum += popularity;
+  } else if (popularity > prev) {
+    group.popularitySum += popularity - prev;
+    group.skuPop.set(sku, popularity);
+  }
+}
+
+function rankSourcePlaylists(minSize) {
+  return [...sourceGroups.entries()]
+    .map(([name, group]) => ({
+      name,
+      skuIds: [...group.skuPop.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .map(([id]) => id),
+      popularitySum: group.popularitySum,
+    }))
+    .filter((item) => item.skuIds.length >= minSize)
+    .sort(
+      (a, b) =>
+        b.skuIds.length - a.skuIds.length ||
+        b.popularitySum - a.popularitySum ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+const sourceNeeded = 77;
+let sourcePlaylists = rankSourcePlaylists(8).slice(0, sourceNeeded);
+if (sourcePlaylists.length < sourceNeeded) {
+  const have = new Set(sourcePlaylists.map((item) => item.name));
+  sourcePlaylists = [
+    ...sourcePlaylists,
+    ...rankSourcePlaylists(3).filter((item) => !have.has(item.name)),
+  ].slice(0, sourceNeeded);
+}
+
+const usedIds = new Set([
+  "playlist-current-day",
+  "top-100-dance",
+  "indie-charge",
+]);
+
+function uniquePlaylistId(name) {
+  const base = slugify(name) || "playlist";
+  let id = usedIds.has(base) ? `pl-${base}` : base;
+  let n = 2;
+  let candidate = id;
+  while (usedIds.has(candidate)) {
+    candidate = `${id}-${n}`;
+    n += 1;
+  }
+  usedIds.add(candidate);
+  return candidate;
+}
+
+const playlistContent = [
+  playlistProduct(
+    {
+      id: "playlist-current-day",
+      text: "Плейлист дня",
+      searchTerms: "Daily Playlist,Плейлист дня",
+      titles: { ru: "Плейлист дня", en: "Daily Playlist" },
+    },
+    skuIdsByPopularity(picked, 40),
+  ),
+  playlistProduct(
+    {
+      id: "top-100-dance",
+      text: "Танцевальные хиты",
+      searchTerms: "Top 100 (Dance),Танцевальные хиты",
+      titles: { ru: "Танцевальные хиты", en: "Top 100 (Dance)" },
+    },
+    skuIdsByPopularity(picked.filter(isDanceTrack), 100),
+  ),
+  playlistProduct(
+    {
+      id: "indie-charge",
+      text: "Инди-заряд",
+      searchTerms: "Indie Charge,Инди-заряд",
+      titles: { ru: "Инди-заряд", en: "Indie Charge" },
+    },
+    skuIdsByPopularity(picked.filter(isIndieTrack), 40),
+  ),
+  ...sourcePlaylists.map((item) =>
+    playlistProduct(
+      {
+        id: uniquePlaylistId(item.name),
+        text: item.name,
+        searchTerms: item.name,
+        titles: { ru: item.name, en: item.name },
+      },
+      item.skuIds,
+    ),
+  ),
 ];
 
 const playlistsPayload = {
   result: {
     pages: [],
     data: {
-      content: playlistDefs.map((def, index) => {
-        const chunk = Math.ceil(skuIds.length / playlistDefs.length);
-        const start = index * chunk;
-        const ids = skuIds.slice(start, start + chunk);
-        return {
-          id: def.id,
-          name: null,
-          active: true,
-          searchTerms: def.searchTerms,
-          translations: [
-            { text: def.titles.ru, lang: { isoCode: "ru" } },
-            { text: def.titles.en, lang: { isoCode: "en" } },
-          ],
-          alias: "Product",
-          parentCategories: ["playlists"],
-          skuIds: ids,
-          imageURLs: [],
-          text: def.text,
-        };
-      }),
-      totalElements: playlistDefs.length,
+      content: playlistContent,
+      totalElements: playlistContent.length,
       last: true,
       number: 0,
-      size: playlistDefs.length,
+      size: playlistContent.length,
     },
   },
 };
@@ -442,6 +574,6 @@ fs.writeFileSync(
 process.stdout.write(
   `Wrote ${outJson}\n` +
     `  tracks=${stats.tracks} artists=${stats.artists} genres=${stats.genres}\n` +
-    `  playlists=${playlistDefs.length}\n` +
+    `  playlists=${playlistContent.length} source=${sourcePlaylists.length}\n` +
     `  sample=${sampleJson}\n`,
 );

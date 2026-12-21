@@ -10,7 +10,6 @@ import {
 import { z } from "zod";
 
 import { useAuthStore } from "@/features/auth";
-import { MyTracksPage } from "@/pages/my-tracks";
 import { NotFoundPage } from "@/pages/not-found";
 import { SignInPage } from "@/pages/sign-in";
 import { SignUpPage } from "@/pages/sign-up";
@@ -19,6 +18,54 @@ import { VerifyCodePage } from "@/pages/verify-code";
 import { normalizeString } from "@/shared/lib";
 
 import { StudioLayout } from "./layouts/studio-layout";
+import { FavoriteProjectionGate } from "./projection/FavoriteProjectionGate";
+import { PlaylistProjectionGate } from "./projection/PlaylistProjectionGate";
+
+function validateTracksSearch(raw: unknown) {
+  return z
+    .object({
+      ...((queryString) => ({
+        ...{
+          search: queryString.optional().default(""),
+          year: queryString
+            .optional()
+            .default("")
+            .transform((s) => s.trim() || undefined),
+        },
+        ...((multiSelect) => ({
+          artists: multiSelect.optional().default([]),
+          genres: multiSelect.optional().default([]),
+        }))(
+          queryString.transform((s) =>
+            [
+              ...new Set(
+                s
+                  .split(",")
+                  .map((p) => p.trim())
+                  .filter(Boolean),
+              ),
+            ].sort(),
+          ),
+        ),
+      }))(
+        z.union([
+          z.undefined().transform(() => ""),
+          z.null().transform(() => ""),
+          z.string(),
+          z.array(z.unknown()).transform((arr) =>
+            arr
+              .map((item) => z.string().safeParse(item))
+              .filter((r) => r.success)
+              .map((r) => r.data)
+              .join(","),
+          ),
+          z.unknown().transform(() => ""),
+        ]),
+      ),
+    })
+    .strip()
+    .parse(raw);
+}
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -73,52 +120,6 @@ const studioRoute = createRoute({
   component: StudioLayout,
 });
 
-function validateTracksSearch(raw: unknown) {
-  return z
-    .object({
-      ...((queryString) => ({
-        ...{
-          search: queryString.optional().default(""),
-          year: queryString
-            .optional()
-            .default("")
-            .transform((s) => s.trim() || undefined),
-        },
-        ...((multiSelect) => ({
-          artists: multiSelect.optional().default([]),
-          genres: multiSelect.optional().default([]),
-        }))(
-          queryString.transform((s) =>
-            [
-              ...new Set(
-                s
-                  .split(",")
-                  .map((p) => p.trim())
-                  .filter(Boolean),
-              ),
-            ].sort(),
-          ),
-        ),
-      }))(
-        z.union([
-          z.undefined().transform(() => ""),
-          z.null().transform(() => ""),
-          z.string(),
-          z.array(z.unknown()).transform((arr) =>
-            arr
-              .map((item) => z.string().safeParse(item))
-              .filter((r) => r.success)
-              .map((r) => r.data)
-              .join(","),
-          ),
-          z.unknown().transform(() => ""),
-        ]),
-      ),
-    })
-    .strip()
-    .parse(raw);
-}
-
 const indexRoute = createRoute({
   getParentRoute: () => studioRoute,
   path: "/",
@@ -130,7 +131,7 @@ const playlistRoute = createRoute({
   getParentRoute: () => studioRoute,
   path: "/playlist/$playlistId",
   validateSearch: validateTracksSearch,
-  component: TracksPage,
+  component: PlaylistProjectionGate,
 });
 
 const myTracksRoute = createRoute({
@@ -150,7 +151,7 @@ const myTracksRoute = createRoute({
       })
       .strip()
       .parse(raw),
-  component: MyTracksPage,
+  component: FavoriteProjectionGate,
 });
 
 export const router = createRouter({

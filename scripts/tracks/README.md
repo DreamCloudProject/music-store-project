@@ -1,14 +1,11 @@
-# Track / playlist catalog for MSW
+# Track catalog for MSW
+
+CSV (TidyTuesday `spotify_songs.csv`) лежит в `.cursor/spotify_songs.csv` — каталог `.cursor/` в gitignore.
 
 ```bash
 npm run tracks:generate
 ```
 
-Writes:
-
-- `public/tracks.json` — SellerSKU catalog (gitignored)
-- `public/playlists.json` — CMS Product page for `searchProducts` (playlists)
-- `public/tracks.sample.json` — small sample for CI
-
-Плейлисты в UI = CMS Product в корневой category `playlists` (не Product-артисты).
-Треки в UI = склейка SKU + SellerSKU (`mapSellerSkuToTrack`).
+Пишет `public/tracks.json`, `public/tracks.sample.json` и `public/playlists.json`.
+Плейлисты: три канонических + 77 из `playlist_name` CSV (топ по числу треков в каталоге).
+Если CSV нет, скрипт качает его в `.cursor/spotify_songs.csv`.
