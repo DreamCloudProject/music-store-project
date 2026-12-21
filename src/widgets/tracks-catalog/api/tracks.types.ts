@@ -24,6 +24,8 @@ export interface CmsAttributeValue {
   id?: string;
   attributeId: string;
   value?: string | null;
+  /** MSW: лейбл жанра из справочника каталога. Снять вместе с генератором. */
+  mswTranslations?: { text: string; lang?: { isoCode?: string } }[];
 }
 
 /** Транспорт CMS SellerSKU (+ поля SKU при склейке). */
@@ -60,15 +62,16 @@ export interface GetTracksParams {
   genres?: string[];
   search?: string;
   year?: string;
-  /** SKU.id из плейлиста (Product.skuIds); пустой = без фильтра плейлиста. */
+  /** SKU.id из плейлиста. `undefined` — каталог; `[]` — плейлист без треков. */
   playlistSkuIds?: string[];
 }
 
 /** Параметры списка в UI. */
 export type TracksUiParams = Required<
-  Pick<GetTracksParams, "artists" | "genres" | "playlistSkuIds">
+  Pick<GetTracksParams, "artists" | "genres">
 > & {
   search: string;
+  playlistSkuIds?: string[];
 } & Pick<GetTracksParams, "year">;
 
 export interface TracksPageResponse {

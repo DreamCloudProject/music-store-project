@@ -3,7 +3,6 @@ import { z } from "zod";
 import { apiFetch } from "@/features/auth";
 
 import type {
-  CmsSellerSkuItem,
   CmsSellerSkuSearchArgs,
   TracksPageResponse,
 } from "../api/tracks.types";
@@ -13,6 +12,7 @@ interface FetchTracksFilters {
   artists?: string[];
   genres?: string[];
   year?: string;
+  playlistSkuIds?: string[];
 }
 
 export interface FetchTracksPageInput extends FetchTracksFilters {
@@ -30,9 +30,8 @@ const tracksSearchFiltersSchema = z.object({
   artists: z.array(z.string()).default([]),
   genres: z.array(z.string()).default([]),
   year: z.string().optional(),
+  playlistSkuIds: z.array(z.string()).optional(),
 });
-
-export const tracksCatalogCacheTtlMs = 1000 * 60 * 30;
 
 const cmsSellerSkuItemSchema = z.looseObject({
   id: z.string(),
@@ -55,6 +54,16 @@ const cmsSellerSkuItemSchema = z.looseObject({
         id: z.string().optional(),
         attributeId: z.string(),
         value: z.string().nullish(),
+        mswTranslations: z
+          .array(
+            z.looseObject({
+              text: z.string(),
+              lang: z
+                .looseObject({ isoCode: z.string().optional() })
+                .optional(),
+            }),
+          )
+          .optional(),
       }),
     )
     .optional(),
@@ -71,48 +80,13 @@ const cmsSellerSkuItemSchema = z.looseObject({
   imageURLs: z.array(z.string()).optional(),
 });
 
-const catalogStorageSchema = z.object({
-  cachedAt: z.number(),
-  items: z.array(cmsSellerSkuItemSchema),
-});
-
-function catalogStorageKey(): string {
-  return `music-store:catalog:docs:${import.meta.env.VITE_API_BASE_URL}`;
-}
-
-export function readCachedTracksCatalog(): CmsSellerSkuItem[] | null {
-  try {
-    const raw = localStorage.getItem(catalogStorageKey());
-    if (!raw) return null;
-    const parsed = catalogStorageSchema.safeParse(JSON.parse(raw));
-    if (!parsed.success) return null;
-    if (Date.now() - parsed.data.cachedAt > tracksCatalogCacheTtlMs)
-      return null;
-    if (!parsed.data.items.length) return null;
-    return parsed.data.items;
-  } catch {
-    return null;
-  }
-}
-
-function writeCachedTracksCatalog(items: CmsSellerSkuItem[]): void {
-  if (!items.length) return;
-  try {
-    localStorage.setItem(
-      catalogStorageKey(),
-      JSON.stringify({ cachedAt: Date.now(), items }),
-    );
-  } catch {
-    // quota / private mode — без кеша, запрос с сети
-  }
-}
-
 function buildCmsSearchArgs(
   filters: z.infer<typeof tracksSearchFiltersSchema>,
   pagination?: { offset: number; limit: number; page: number },
 ): CmsSellerSkuSearchArgs {
   const artists = filters.artists.filter(Boolean);
   const genres = filters.genres.filter(Boolean);
+  const playlistSkuIds = filters.playlistSkuIds?.filter(Boolean) ?? [];
   const search = filters.search?.trim();
   return {
     type: "SellerSKU",
@@ -124,6 +98,9 @@ function buildCmsSearchArgs(
           ? { "productsRef.id": { $in: artists } }
           : {}),
       ...(genres.length ? { genre: genres.join("|") } : {}),
+      ...(playlistSkuIds.length
+        ? { "embeddedSku.id": playlistSkuIds.join("|") }
+        : {}),
     },
     ignoreRegexWrap: [
       "name",
@@ -141,7 +118,7 @@ function buildCmsSearchArgs(
       : {}),
     ...(search
       ? { searchTerm: search, filteringStrategy: "EXCLUDE" }
-      : artists.length || genres.length
+      : artists.length || genres.length || playlistSkuIds.length
         ? { filteringStrategy: "INCLUDE" }
         : {}),
     ...(filters.year === "newer" || filters.year === "older"
@@ -233,6 +210,9 @@ async function postTracksSearch(
 export async function fetchTracksPage(
   input: FetchTracksPageInput,
 ): Promise<TracksPageResponse> {
+  if (input.playlistSkuIds && input.playlistSkuIds.length === 0) {
+    return { items: [], nextOffset: null };
+  }
   const { offset, limit } = input;
   const page = limit > 0 ? Math.floor(offset / limit) + 1 : 1;
   const filters = tracksSearchFiltersSchema.parse(input);
@@ -240,13 +220,6 @@ export async function fetchTracksPage(
     buildCmsSearchArgs(filters, { offset, limit, page }),
     { offset, limit },
   );
-}
-
-export async function fetchTracksCatalogAll(): Promise<CmsSellerSkuItem[]> {
-  const filters = tracksSearchFiltersSchema.parse({});
-  const page = await postTracksSearch(buildCmsSearchArgs(filters));
-  writeCachedTracksCatalog(page.items);
-  return page.items;
 }
 
 export async function fetchTracksByIds(
@@ -295,8 +268,6 @@ export function parseTracksRequestBody(body: unknown): ParsedTracksRequest {
                   query: z
                     .looseObject({
                       artist: z.string().optional(),
-                      genre: z.string().optional(),
-                      id: z.string().optional(),
                       "productsRef.id": z
                         .union([
                           z.string(),
@@ -305,6 +276,9 @@ export function parseTracksRequestBody(body: unknown): ParsedTracksRequest {
                           }),
                         ])
                         .optional(),
+                      genre: z.string().optional(),
+                      id: z.string().optional(),
+                      "embeddedSku.id": z.string().optional(),
                     })
                     .optional(),
                 })
@@ -340,6 +314,9 @@ export function parseTracksRequestBody(body: unknown): ParsedTracksRequest {
             : splitPipe(inner.query?.artist),
           genres: splitPipe(inner.query?.genre),
           ids: splitPipe(inner.query?.id),
+          ...(inner.query?.["embeddedSku.id"] !== undefined
+            ? { playlistSkuIds: splitPipe(inner.query["embeddedSku.id"]) }
+            : {}),
           year:
             inner.sortDirection === "ASC"
               ? "older"

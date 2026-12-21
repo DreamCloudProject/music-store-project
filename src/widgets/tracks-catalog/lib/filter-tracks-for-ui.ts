@@ -2,14 +2,12 @@ import type { CmsSellerSkuItem, GetTracksParams } from "../api/tracks.types";
 
 export function filterTracksForUi(
   tracks: CmsSellerSkuItem[],
-  params: Required<
-    Pick<GetTracksParams, "artists" | "genres" | "search" | "playlistSkuIds">
-  > &
-    Pick<GetTracksParams, "year">,
+  params: Required<Pick<GetTracksParams, "artists" | "genres" | "search">> &
+    Pick<GetTracksParams, "year" | "playlistSkuIds">,
 ): CmsSellerSkuItem[] {
   return Object.entries({
     playlist: (out: CmsSellerSkuItem[]) => {
-      if (!params.playlistSkuIds.length) return out;
+      if (params.playlistSkuIds == null) return out;
       const allowed = new Set(params.playlistSkuIds);
       return out.filter((t) => {
         const skuId = t.embeddedSku?.id?.trim();

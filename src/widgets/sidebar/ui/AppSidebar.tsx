@@ -24,6 +24,11 @@ const homeSearch = {
   year: undefined as string | undefined,
 };
 
+type NavigationPrefetchProps = {
+  onPrefetchHome?: () => void;
+  onPrefetchMyTracks?: () => void;
+};
+
 function MenuIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -40,12 +45,17 @@ function MenuIcon({ className }: { className?: string }) {
   );
 }
 
-function LogoLink({ className }: { className?: string }) {
+function LogoLink({
+  className,
+  onPrefetchHome,
+}: { className?: string } & NavigationPrefetchProps) {
   return (
     <Link
       to="/"
       search={homeSearch}
       aria-label="На главную"
+      onMouseEnter={onPrefetchHome}
+      onFocus={onPrefetchHome}
       className={cn(
         "block size-12 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-linear-to-br from-[#bf6ecc] to-[#4c2cbb]",
         className,
@@ -119,10 +129,12 @@ function ThemeToggle() {
 function SidebarNav({
   onNavigate,
   id,
+  onPrefetchHome,
+  onPrefetchMyTracks,
 }: {
   onNavigate?: () => void;
   id?: string;
-}) {
+} & NavigationPrefetchProps) {
   const navLinkClassName = cn(
     "block cursor-pointer font-normal text-base leading-[1.15] tracking-[0.001em] text-fg no-underline",
     "hover:text-accent-hover focus-visible:text-accent-hover focus-visible:outline-none",
@@ -142,6 +154,8 @@ function SidebarNav({
             to="/"
             search={homeSearch}
             title="Главное"
+            onMouseEnter={onPrefetchHome}
+            onFocus={onPrefetchHome}
             className={navLinkClassName}
             activeProps={navActiveProps}
             activeOptions={navActiveOptions}
@@ -155,6 +169,8 @@ function SidebarNav({
             to="/my-tracks"
             search={{ search: "" }}
             title="Мои треки"
+            onMouseEnter={onPrefetchMyTracks}
+            onFocus={onPrefetchMyTracks}
             className={navLinkClassName}
             activeProps={navActiveProps}
             activeOptions={navActiveOptions}
@@ -194,12 +210,12 @@ const burgerButtonClassName = cn(
 );
 
 /** Desktop (≥ md / 768px): боковая колонка с Collapsible, как в макете. */
-export function AppSidebar() {
+export function AppSidebar(props: NavigationPrefetchProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <aside className="hidden w-[244px] shrink-0 flex-col bg-sidebar-bg px-9 py-[23px] md:flex">
-      <LogoLink className="mb-[23px]" />
+      <LogoLink className="mb-[23px]" {...props} />
 
       <Collapsible
         open={menuOpen}
@@ -221,7 +237,7 @@ export function AppSidebar() {
         </CollapsibleTrigger>
 
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-          <SidebarNav id="sidebar-nav" />
+          <SidebarNav id="sidebar-nav" {...props} />
         </CollapsibleContent>
       </Collapsible>
     </aside>
@@ -229,12 +245,12 @@ export function AppSidebar() {
 }
 
 /** Mobile (< md / 768px): логотип + бургер в шапке рядом с поиском, меню в Sheet. */
-export function AppMobileNav() {
+export function AppMobileNav(props: NavigationPrefetchProps) {
   const [open, setOpen] = useState(false);
 
   return (
     <div className="flex shrink-0 items-center gap-4 md:hidden">
-      <LogoLink />
+      <LogoLink {...props} />
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button
@@ -265,8 +281,8 @@ export function AppMobileNav() {
             <X className="size-4" aria-hidden="true" />
             <span className="sr-only">Закрыть</span>
           </SheetClose>
-          <LogoLink className="mb-[23px]" />
-          <SidebarNav onNavigate={() => setOpen(false)} />
+          <LogoLink className="mb-[23px]" {...props} />
+          <SidebarNav onNavigate={() => setOpen(false)} {...props} />
         </SheetContent>
       </Sheet>
     </div>

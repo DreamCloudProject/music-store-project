@@ -1,26 +1,30 @@
 import { Clock } from "lucide-react";
-import { useState, type KeyboardEvent, type Ref } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 
 import type { Track } from "@/entities/track";
 import { TrackFavoriteToggle } from "@/features/toggle-track-favorite";
 import { cn } from "@/shared/lib";
 import { Skeleton } from "@/shared/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/shared/ui/table";
+import { StaleRefetchText } from "@/shared/ui/stale-refetch-text";
 
 export interface TracksTableProps {
   tracks: Track[];
+  placeholderIds?: ReadonlySet<string>;
   isPending?: boolean;
   isFetchingNextPage?: boolean;
+  isPlaceholderData?: boolean;
+  isRevalidating?: boolean;
+  pendingRowCount?: number;
   activeTrackId?: string;
   onTrackSelect?: (track: Track) => void;
-  sentinelRef?: Ref<HTMLDivElement>;
+  onEndReached?: () => void;
   className?: string;
 }
 
@@ -74,8 +78,8 @@ function TrackCover({ coverUrl }: { coverUrl?: string }) {
 
 function SkeletonRow() {
   return (
-    <TableRow className="contents cursor-default border-0 hover:bg-transparent">
-      <TableCell className="flex items-center gap-[17px] border-0 p-0">
+    <>
+      <div className="flex min-w-0 items-center gap-[17px]">
         <Skeleton
           className="size-[51px] shrink-0 rounded-[2px] bg-[#313131]"
           aria-hidden
@@ -84,20 +88,20 @@ function SkeletonRow() {
           className="h-[18px] max-w-[50%] flex-1 rounded-[2px] bg-[#313131]"
           aria-hidden
         />
-      </TableCell>
-      <TableCell className="flex items-center border-0 p-0">
+      </div>
+      <div className="flex min-w-0 items-center">
         <Skeleton
           className="h-[18px] max-w-[50%] w-full rounded-[2px] bg-[#313131]"
           aria-hidden
         />
-      </TableCell>
-      <TableCell className="flex items-center border-0 p-0">
+      </div>
+      <div className="flex min-w-0 items-center">
         <Skeleton
           className="h-[18px] max-w-[50%] w-full rounded-[2px] bg-[#313131]"
           aria-hidden
         />
-      </TableCell>
-      <TableCell className="flex items-center justify-end gap-[12.5px] border-0 p-0">
+      </div>
+      <div className="flex min-w-0 items-center justify-end gap-[12.5px]">
         <Skeleton
           className="size-[22px] shrink-0 rounded-full bg-[#313131]"
           aria-hidden
@@ -106,140 +110,228 @@ function SkeletonRow() {
           className="h-[18px] min-w-0 flex-[2] rounded-[2px] bg-[#313131]"
           aria-hidden
         />
-      </TableCell>
-    </TableRow>
+      </div>
+    </>
   );
 }
 
 const headCell =
-  "flex items-center border-0 bg-transparent p-0 h-auto pb-3 font-normal text-base leading-[1.15] tracking-[0.001em] text-[#b0b0b0]";
+  "flex min-w-0 items-center bg-transparent p-0 h-auto pb-3 font-normal text-base leading-[1.15] tracking-[0.001em] text-[#b0b0b0]";
 
 const cellBase =
-  "flex items-center border-0 bg-transparent p-0 font-normal text-[14px] leading-[1.7] text-[#696969]";
+  "flex min-w-0 items-center bg-transparent p-0 font-normal text-[14px] leading-[1.7] text-[#696969]";
+
+const cellText = "min-w-0 break-words";
 
 export function TracksTable({
   tracks,
+  placeholderIds,
   isPending = false,
   isFetchingNextPage = false,
+  isPlaceholderData = false,
+  isRevalidating = false,
+  pendingRowCount = 0,
   activeTrackId,
   onTrackSelect,
-  sentinelRef,
+  onEndReached,
   className,
 }: TracksTableProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  const draftRows = placeholderIds != null && placeholderIds.size > 0;
+  const tailSkeletons = isPending
+    ? 10
+    : isPlaceholderData || draftRows
+      ? 1
+      : isFetchingNextPage
+        ? 10
+        : pendingRowCount;
+  const count = (isPending ? 0 : tracks.length) + tailSkeletons;
+
+  useLayoutEffect(() => {
+    setScrollMargin(listRef.current?.offsetTop ?? 0);
+  }, [count]);
+
+  const virtualizer = useWindowVirtualizer({
+    count,
+    estimateSize: () => 72,
+    overscan: 8,
+    scrollMargin,
+  });
+
+  const lastIndex = virtualizer.getVirtualItems().at(-1)?.index;
+
+  useEffect(() => {
+    if (lastIndex == null || onEndReached == null) return;
+    if (lastIndex >= count - 3) onEndReached();
+  }, [count, lastIndex, onEndReached]);
+
   return (
-    <div className={cn("w-full", className)}>
-      <Table
-        className="tracks-table w-full border-collapse"
-        aria-label="Список треков"
-        aria-busy={isPending}
+    <div
+      className={cn("min-w-0 w-full", className)}
+      role="table"
+      aria-label="Список треков"
+      aria-busy={
+        isPending || isFetchingNextPage || isRevalidating || isPlaceholderData
+      }
+    >
+      <div className="tracks-table w-full" role="rowgroup">
+        <div className="contents" role="row">
+          <div className={headCell} role="columnheader">
+            Трек
+          </div>
+          <div className={headCell} role="columnheader">
+            Исполнитель
+          </div>
+          <div className={headCell} role="columnheader">
+            Альбом
+          </div>
+          <div
+            className={cn(headCell, "justify-end gap-[12.5px]")}
+            role="columnheader"
+          >
+            <Clock className="size-3 shrink-0 text-[#696969]" aria-hidden />
+            <span
+              className="invisible w-[2.5rem] text-right text-[16px] leading-[1.1] tracking-[0.001em] tabular-nums"
+              aria-hidden
+            >
+              0:00
+            </span>
+            <span className="sr-only">Длительность</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        ref={listRef}
+        role="rowgroup"
+        style={{
+          height: `${virtualizer.getTotalSize()}px`,
+          position: "relative",
+          width: "100%",
+        }}
       >
-        <TableHeader className="contents">
-          <TableRow className="contents border-0 hover:bg-transparent">
-            <TableHead className={headCell}>Трек</TableHead>
-            <TableHead className={headCell}>Исполнитель</TableHead>
-            <TableHead className={headCell}>Альбом</TableHead>
-            <TableHead className={cn(headCell, "justify-end gap-[12.5px]")}>
-              <Clock className="size-3 shrink-0 text-[#696969]" aria-hidden />
-              <span
-                className="invisible w-[2.5rem] text-right text-[16px] leading-[1.1] tracking-[0.001em] tabular-nums"
-                aria-hidden
-              >
-                0:00
-              </span>
-              <span className="sr-only">Длительность</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-
-        <TableBody className="contents">
-          {isPending
-            ? Array.from({ length: 5 }, (_, i) => (
-                <SkeletonRow key={`skeleton-${i}`} />
-              ))
-            : tracks.map((track) => {
-                const active = activeTrackId === track.id;
-                const selectTrack = () => onTrackSelect?.(track);
-                const onPlayKeyDown = (
-                  e: KeyboardEvent<HTMLTableCellElement>,
-                ) => {
-                  if (e.key !== "Enter" && e.key !== " ") return;
-                  e.preventDefault();
-                  selectTrack();
-                };
-                const playName = `Играть ${track.title} — ${track.artist}`;
-                return (
-                  <TableRow
-                    key={track.id}
-                    className="contents cursor-pointer border-0 hover:bg-transparent"
+        {virtualizer.getVirtualItems().map((virtualRow) => {
+          const track = isPending ? undefined : tracks[virtualRow.index];
+          const selectTrack = () => {
+            if (track) onTrackSelect?.(track);
+          };
+          const onPlayKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            selectTrack();
+          };
+          const playName = track
+            ? `Играть ${track.title} — ${track.artist}`
+            : undefined;
+          const active = track != null && activeTrackId === track.id;
+          const isPlaceholderRow =
+            track != null && (placeholderIds?.has(track.id) ?? false);
+          const shimmer = isRevalidating || isPlaceholderRow;
+          return (
+            <div
+              key={
+                track == null
+                  ? `skeleton-${virtualRow.index}`
+                  : isPlaceholderRow
+                    ? `ph-${track.id}`
+                    : track.id
+              }
+              data-index={virtualRow.index}
+              ref={virtualizer.measureElement}
+              role="row"
+              className={cn(
+                "tracks-table-row absolute top-0 left-0 w-full cursor-pointer pb-3",
+                isPlaceholderRow && "opacity-80",
+              )}
+              style={{
+                transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
+              }}
+            >
+              {track == null ? (
+                <SkeletonRow />
+              ) : (
+                <>
+                  <div
+                    className={cn(cellBase, "gap-[17px]")}
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={active}
+                    aria-label={playName}
+                    onClick={selectTrack}
+                    onKeyDown={onPlayKeyDown}
                   >
-                    <TableCell
-                      className={cn(cellBase, "gap-[17px]")}
-                      tabIndex={0}
-                      role="button"
-                      aria-pressed={active}
-                      aria-label={playName}
-                      onClick={selectTrack}
-                      onKeyDown={onPlayKeyDown}
+                    <div className="flex min-w-0 flex-1 items-center gap-[17px]">
+                      <TrackCover coverUrl={track.coverUrl} />
+                      <StaleRefetchText
+                        as="p"
+                        active={shimmer}
+                        className={cn(
+                          cellText,
+                          "text-[16px] leading-[1.1] tracking-[0.001em] text-white select-text",
+                        )}
+                      >
+                        {track.title}
+                      </StaleRefetchText>
+                    </div>
+                  </div>
+                  <div
+                    className={cn(
+                      cellBase,
+                      "text-[16px] leading-[1.1] tracking-[0.001em] text-white",
+                    )}
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={active}
+                    aria-label={`${playName}, исполнитель`}
+                    onClick={selectTrack}
+                    onKeyDown={onPlayKeyDown}
+                  >
+                    <StaleRefetchText active={shimmer} className={cellText}>
+                      {track.artist}
+                    </StaleRefetchText>
+                  </div>
+                  <div
+                    className={cn(
+                      cellBase,
+                      "text-[16px] leading-[1.1] tracking-[0.001em] text-[#b0b0b0] select-text",
+                    )}
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={active}
+                    aria-label={`${playName}, альбом`}
+                    onClick={selectTrack}
+                    onKeyDown={onPlayKeyDown}
+                  >
+                    <StaleRefetchText active={shimmer} className={cellText}>
+                      {track.album}
+                    </StaleRefetchText>
+                  </div>
+                  <div
+                    className={cn(
+                      cellBase,
+                      "shrink-0 justify-end gap-[12.5px]",
+                    )}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <TrackFavoriteToggle
+                      trackId={track.id}
+                      favorite={track.favorite}
+                    />
+                    <StaleRefetchText
+                      as="p"
+                      active={shimmer}
+                      className="min-w-[2.5rem] shrink-0 whitespace-nowrap text-right text-[16px] leading-[1.1] tracking-[0.001em] text-[#b0b0b0] tabular-nums"
                     >
-                      <div className="flex min-w-0 flex-1 items-center gap-[17px]">
-                        <TrackCover coverUrl={track.coverUrl} />
-                        <p className="truncate text-[16px] leading-[1.1] tracking-[0.001em] text-white select-text">
-                          {track.title}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        cellBase,
-                        "text-[16px] leading-[1.1] tracking-[0.001em] text-white",
-                      )}
-                      tabIndex={0}
-                      role="button"
-                      aria-pressed={active}
-                      aria-label={`${playName}, исполнитель`}
-                      onClick={selectTrack}
-                      onKeyDown={onPlayKeyDown}
-                    >
-                      <span className="truncate">{track.artist}</span>
-                    </TableCell>
-                    <TableCell
-                      className={cn(
-                        cellBase,
-                        "text-[16px] leading-[1.1] tracking-[0.001em] text-[#b0b0b0] select-text",
-                      )}
-                      tabIndex={0}
-                      role="button"
-                      aria-pressed={active}
-                      aria-label={`${playName}, альбом`}
-                      onClick={selectTrack}
-                      onKeyDown={onPlayKeyDown}
-                    >
-                      <span className="truncate">{track.album}</span>
-                    </TableCell>
-                    <TableCell
-                      className={cn(cellBase, "justify-end gap-[12.5px]")}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <TrackFavoriteToggle
-                        trackId={track.id}
-                        favorite={track.favorite}
-                      />
-                      <p className="min-w-[2.5rem] text-right text-[16px] leading-[1.1] tracking-[0.001em] text-[#b0b0b0] tabular-nums">
-                        {track.duration ?? ""}
-                      </p>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-        </TableBody>
-      </Table>
-
-      {sentinelRef ? (
-        <div ref={sentinelRef} className="h-4 shrink-0" aria-hidden />
-      ) : null}
-      {isFetchingNextPage ? (
-        <p className="py-2 text-sm text-white/50">Подгрузка…</p>
-      ) : null}
+                      {track.duration ?? ""}
+                    </StaleRefetchText>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

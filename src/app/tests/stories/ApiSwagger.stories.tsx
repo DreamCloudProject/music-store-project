@@ -83,7 +83,11 @@ const buildSearchArgs = (
     type: "SellerSKU",
     query: {
       isPublishedForSale: true,
-      ...(artists.length ? { artist: artists.join("|") } : {}),
+      ...(artists.length === 1
+        ? { "productsRef.id": artists[0] }
+        : artists.length > 1
+          ? { "productsRef.id": { $in: artists } }
+          : {}),
       ...(genres.length ? { genre: genres.join("|") } : {}),
     },
     ignoreRegexWrap: [
@@ -120,7 +124,7 @@ const searchParams: ParamField[] = [
     label: "artists",
     defaultValue: "",
     placeholder: "Ed Sheeran|Maroon 5",
-    description: "pipe/comma → query.artist",
+    description: "pipe/comma → query.productsRef.id (Product.id артиста)",
   },
   {
     name: "genres",
@@ -671,7 +675,8 @@ const ENDPOINTS: EndpointOp[] = [
     method: "POST",
     path: beanRequestPath,
     summary: "Значения фильтра: исполнители",
-    description: "simpleFilterValues — attributeId как в fetchTrackFilters.",
+    description:
+      "productServiceImpl.searchProducts в category `artists`. value фильтра — Product.id (productsRef.id у трека). Страница по 5.",
     headers: {
       "Content-Type": "application/json",
       "Site-Context": "site",
@@ -679,17 +684,41 @@ const ENDPOINTS: EndpointOp[] = [
     },
     params: [
       {
-        name: "attributeId",
-        label: "attributeId",
-        defaultValue: "artist",
-        description: 'args[0]["0"]',
+        name: "offset",
+        label: "offset",
+        defaultValue: "0",
+      },
+      {
+        name: "limit",
+        label: "limit",
+        defaultValue: "5",
       },
     ],
     buildBody: (values) => ({
-      beanId: "searchManagerServiceImpl",
+      beanId: "productServiceImpl",
       scope: "PROTOTYPE",
-      functionName: "simpleFilterValues",
-      args: [{ "0": values.attributeId || "artist" }],
+      functionName: "searchProducts",
+      args: [
+        {
+          "0": {
+            query: {
+              "fallIntoCategories._id": { $in: ["artists"] },
+            },
+            ignoreRegexWrap: [],
+            offset: Number(values.offset) || 0,
+            limit: Number(values.limit) || 5,
+            visiblePages: 10,
+            page:
+              (Number(values.limit) || 5) > 0
+                ? Math.floor(
+                    (Number(values.offset) || 0) / (Number(values.limit) || 5),
+                  ) + 1
+                : 1,
+            sortName: "text",
+            sortDirection: "ASC",
+          },
+        },
+      ],
     }),
   },
   {
@@ -698,7 +727,8 @@ const ENDPOINTS: EndpointOp[] = [
     method: "POST",
     path: beanRequestPath,
     summary: "Значения фильтра: жанры",
-    description: "listFilterValues — attributeId как в fetchTrackFilters.",
+    description:
+      "listFilterValues — attributeId как в fetchTrackFilterPage. offset/limit — страница по 5.",
     headers: {
       "Content-Type": "application/json",
       "Site-Context": "site",
@@ -711,12 +741,34 @@ const ENDPOINTS: EndpointOp[] = [
         defaultValue: "genre",
         description: 'args[0]["0"]',
       },
+      {
+        name: "offset",
+        label: "offset",
+        defaultValue: "0",
+      },
+      {
+        name: "limit",
+        label: "limit",
+        defaultValue: "5",
+      },
     ],
     buildBody: (values) => ({
       beanId: "searchManagerServiceImpl",
       scope: "PROTOTYPE",
       functionName: "listFilterValues",
-      args: [{ "0": values.attributeId || "genre" }],
+      args: [
+        {
+          "0": values.attributeId || "genre",
+          offset: Number(values.offset) || 0,
+          limit: Number(values.limit) || 5,
+          page:
+            (Number(values.limit) || 5) > 0
+              ? Math.floor(
+                  (Number(values.offset) || 0) / (Number(values.limit) || 5),
+                ) + 1
+              : 1,
+        },
+      ],
     }),
   },
   {
@@ -894,10 +946,9 @@ function ApiSwaggerExplorer() {
             Music Store API
           </h2>
           <p className="mb-3 max-w-[720px] text-[14px] leading-relaxed">
-            Auth, избранное, плейлисты CMS и каталог треков. Auth: логин,
-            регистрация, код из письма. Избранное: get → add → remove
-            (sellerRegistrationServiceImpl). Затем CMS Playlists 1→2→3 и Tracks
-            / Filters. Режим:{" "}
+            Auth, избранное, плейлисты CMS и каталог треков. Логин / регистрация
+            / код из письма; избранное get → add → remove; затем CMS Playlists
+            1→2→3 и Tracks / Filters. Режим:{" "}
             <strong>{isLiveApiBase ? "живой CMS" : "MSW / localhost"}</strong>
             {isLiveApiBase
               ? " — MSW для этой story отключён, fetch идёт на VITE_API_BASE_URL."

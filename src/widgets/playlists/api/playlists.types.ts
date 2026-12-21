@@ -7,3 +7,21 @@ export interface Playlist {
 }
 
 export type PlaylistsResponse = Playlist[];
+
+export interface PlaylistsPageResponse {
+  items: Playlist[];
+  nextOffset: number | null;
+}
+
+export interface FetchPlaylistsPageInput {
+  offset: number;
+  limit: number;
+  id?: string;
+}
+
+export interface ParsedPlaylistsRequest {
+  offset: number;
+  limit: number;
+  catalogAll: boolean;
+  id?: string;
+}

@@ -12,6 +12,7 @@
   --animate-collapsible-down: collapsible-down 0.3s ease-in;
   --animate-collapsible-up: collapsible-up 0.3s ease-out;
   --animate-skeleton-shimmer: skeleton-shimmer 1.2s infinite;
+  --animate-stale-refetch-text: stale-refetch-text 1.8s infinite linear;
 
   @keyframes collapsible-down {
     from {
@@ -37,6 +38,15 @@
     }
     to {
       transform: translateX(100%);
+    }
+  }
+
+  @keyframes stale-refetch-text {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: 0% 0;
     }
   }
 
@@ -111,6 +121,26 @@
   --color-volume-thumb-bg: var(--volume-thumb-bg);
   --color-volume-icon: var(--volume-icon);
   --color-icon-alt: var(--icon-alt);
+}
+
+/* Глифы, не бокс: градиент клипится в текст. Цвета ставит StaleRefetchText. */
+@utility stale-refetch-text {
+  &[data-stale-refetch] {
+    background-image: linear-gradient(
+      90deg,
+      var(--stale-refetch-from) 0%,
+      var(--stale-refetch-from) 62%,
+      var(--stale-refetch-to) 75%,
+      var(--stale-refetch-from) 88%,
+      var(--stale-refetch-from) 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: stale-refetch-text 1.8s infinite linear;
+  }
 }
 
 @layer base {
@@ -548,12 +578,20 @@
   .tracks-table {
     display: grid;
     align-items: stretch;
-    grid-template-columns: 1fr 1fr 1fr 100px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 100px;
     grid-auto-rows: minmax(60px, auto);
     column-gap: 16px;
     row-gap: 12px;
     border-collapse: collapse;
     border-spacing: 0;
+  }
+
+  .tracks-table-row {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 100px;
+    column-gap: 16px;
+    min-height: 60px;
   }
 
   .tracks-table thead,

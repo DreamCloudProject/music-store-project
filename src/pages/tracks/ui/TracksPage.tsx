@@ -1,85 +1,29 @@
-import type { InfiniteData } from "@tanstack/react-query";
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
-import {
-  startTransition,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import { useInView } from "react-intersection-observer";
-import { z } from "zod";
+import { RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { mapCmsTracks, type Track } from "@/entities/track";
 import { useFavoriteSellerSkuIdsQuery } from "@/features/toggle-track-favorite";
-import { chunkList } from "@/shared/lib";
 import { Button } from "@/shared/ui/button";
 import { toPlayerBarTrack, usePlaybackStore } from "@/widgets/player-bar";
-import { PlaylistsPanel, usePlaylistsQuery } from "@/widgets/playlists";
-import { TracksFiltersPanel } from "@/widgets/tracks-filters";
-import { TracksTable } from "@/widgets/tracks-table";
 import {
-  fetchTracksCatalogAll,
-  fetchTracksPage,
-  filterTracksForUi,
-  tracksCatalogCacheTtlMs,
-  type CmsSellerSkuItem,
-  type TracksPageResponse,
+  PlaylistsPanel,
+  usePlaylistQuery,
+  usePlaylistsQuery,
+} from "@/widgets/playlists";
+import {
+  parkSlicedTracksListPages,
+  parkTracksListPageOrphans,
+  prefetchTracksList,
+  usePotentialTracksQuery,
+  useTracksListQuery,
   type TracksUiParams,
 } from "@/widgets/tracks-catalog";
-
-/** Данные в кэше запроса — результат `queryFn`, не `select`; массив SKU или страница. */
-function catalogCacheToItems(raw: unknown): CmsSellerSkuItem[] | null {
-  if (raw == null) return null;
-  return ((sku) => {
-    const parsed = z
-      .union([
-        z.array(sku),
-        z.object({
-          items: z.array(sku),
-          nextOffset: z.number().nullable(),
-        }),
-      ])
-      .safeParse(raw);
-    if (!parsed.success) return [];
-    return Array.isArray(parsed.data) ? parsed.data : parsed.data.items;
-  })(
-    z.looseObject({
-      id: z.string(),
-      name: z.string().nullish(),
-      searchTerms: z.string().optional(),
-      embeddedSku: z.looseObject({ id: z.string() }).nullish(),
-      attributeValues: z
-        .array(
-          z.object({
-            attributeId: z.string(),
-            value: z.string().nullish(),
-          }),
-        )
-        .optional(),
-      favorite: z.boolean().optional(),
-      documentURLs: z
-        .array(
-          z.looseObject({
-            url: z.string(),
-            name: z.string().optional(),
-            type: z.string().optional(),
-          }),
-        )
-        .optional(),
-      imageURLs: z.array(z.string()).optional(),
-    }),
-  );
-}
+import { TracksFiltersPanel } from "@/widgets/tracks-filters";
+import { TracksTable } from "@/widgets/tracks-table";
 
 export function TracksPage() {
   const queryClient = useQueryClient();
-  const [skipCatalog, setSkipCatalog] = useState(false);
   const currentTrackId = usePlaybackStore((state) => state.currentTrack?.id);
   const selectTrack = usePlaybackStore((state) => state.selectTrack);
   const setQueue = usePlaybackStore((state) => state.setQueue);
@@ -87,21 +31,34 @@ export function TracksPage() {
     playlistId?: string;
   };
   const {
-    search: urlSearch = "",
-    artists = [],
-    genres = [],
+    search: urlSearch,
+    artists,
+    genres,
     year,
   } = useSearch({ strict: false }) as {
-    search?: string;
-    artists?: string[];
-    genres?: string[];
+    search: string;
+    artists: string[];
+    genres: string[];
     year?: string;
   };
   const { data: playlists = [] } = usePlaylistsQuery();
+  const playlistQuery = usePlaylistQuery(playlistId);
   const activePlaylist = playlistId
-    ? playlists.find((p) => p.id === playlistId)
+    ? (playlistQuery.data ??
+      playlists.find((playlist) => playlist.id === playlistId))
     : undefined;
-
+  const playlistMissing =
+    Boolean(playlistId) &&
+    (playlistQuery.isError || (playlistQuery.isSuccess && !playlistQuery.data));
+  const [widePlaylists, setWidePlaylists] = useState(
+    () => window.matchMedia("(min-width: 1300px)").matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 1300px)");
+    const onChange = () => setWidePlaylists(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
   const params = useMemo((): TracksUiParams => {
     const search = urlSearch.trim();
     if (playlistId) {
@@ -109,32 +66,11 @@ export function TracksPage() {
         artists: [],
         genres: [],
         search,
-        playlistSkuIds: activePlaylist?.skuIds ?? [],
+        playlistSkuIds: activePlaylist?.skuIds,
       };
     }
-    return { artists, genres, search, year, playlistSkuIds: [] };
-  }, [activePlaylist?.skuIds, artists, genres, playlistId, urlSearch, year]);
-
-  const catalogQuery = useQuery({
-    queryKey: ["tracks", "catalog-full"],
-    enabled: !skipCatalog,
-    retry: false,
-    queryFn: fetchTracksCatalogAll,
-    staleTime: tracksCatalogCacheTtlMs,
-    refetchOnWindowFocus: false,
-    gcTime: tracksCatalogCacheTtlMs,
-  });
-
-  useEffect(() => {
-    if (skipCatalog || !catalogQuery.isError) return;
-    queryClient.removeQueries({
-      queryKey: ["tracks", "catalog-full"],
-      exact: true,
-    });
-    startTransition(() => {
-      setSkipCatalog(true);
-    });
-  }, [catalogQuery.isError, queryClient, skipCatalog]);
+    return { artists, genres, search, year };
+  }, [activePlaylist, artists, genres, playlistId, urlSearch, year]);
 
   const {
     data: tracks = [],
@@ -142,99 +78,55 @@ export function TracksPage() {
     fetchNextPage,
     hasNextPage,
     isError,
-    isFetching,
     isFetchingNextPage,
     isPending,
-  } = useInfiniteQuery<
-    TracksPageResponse,
-    Error,
-    Track[],
-    (string | TracksUiParams)[],
-    number
-  >({
-    queryKey: ["tracks", "paged", params],
-    staleTime: tracksCatalogCacheTtlMs,
-    refetchOnWindowFocus: false,
-    gcTime: tracksCatalogCacheTtlMs,
-    initialPageParam: 0,
-    select: (infinite) => mapCmsTracks(infinite.pages.flatMap((p) => p.items)),
-    queryFn: async ({ pageParam }) => {
-      const catalogState = queryClient.getQueryState([
-        "tracks",
-        "catalog-full",
-      ]);
-      const catalog = catalogCacheToItems(
-        queryClient.getQueryData<unknown>(["tracks", "catalog-full"]),
-      );
-      if (
-        catalogState?.status === "success" &&
-        catalog != null &&
-        catalog.length > 0
-      ) {
-        const filtered = filterTracksForUi(catalog, params);
-        const limit = 10;
-        const items = filtered.slice(pageParam, pageParam + limit);
-        const nextOffset =
-          pageParam + items.length < filtered.length ? pageParam + limit : null;
-        return { items, nextOffset };
-      }
-      return fetchTracksPage({
-        offset: pageParam,
-        limit: 10,
-        search: params.search,
-        artists: params.artists,
-        genres: params.genres,
-        year: params.year,
-      });
-    },
-    getNextPageParam: (lastPage) => lastPage.nextOffset ?? undefined,
-  });
+    isPlaceholderData,
+    refetch,
+  } = useTracksListQuery(params, !playlistId || activePlaylist != null);
+  const { data: potentialTracks = [] } = usePotentialTracksQuery(params);
+  const [tracksReloading, setTracksReloading] = useState(false);
 
   const { data: favoriteIds } = useFavoriteSellerSkuIdsQuery();
   const tracksWithFavorites = useMemo(() => {
-    if (!favoriteIds) return tracks;
-    const ids = new Set(favoriteIds);
-    return tracks.map((track) => ({
-      ...track,
-      favorite: ids.has(track.id),
-    }));
-  }, [favoriteIds, tracks]);
+    const ids = favoriteIds ? new Set(favoriteIds) : null;
+    const withFav = (list: typeof tracks) =>
+      ids
+        ? list.map((track) => ({
+            ...track,
+            favorite: ids.has(track.id),
+          }))
+        : list;
+    const canonical = withFav(tracks);
+    const potentialTail =
+      Boolean(hasNextPage) && (isFetchingNextPage || tracksReloading)
+        ? withFav(
+            potentialTracks.filter(
+              (track) => !canonical.some((row) => row.id === track.id),
+            ),
+          )
+        : [];
+    return {
+      rows: [...canonical, ...potentialTail],
+      placeholderIds: new Set(
+        isPlaceholderData
+          ? canonical.map((track) => track.id)
+          : potentialTail.map((track) => track.id),
+      ),
+    };
+  }, [
+    favoriteIds,
+    hasNextPage,
+    isFetchingNextPage,
+    isPlaceholderData,
+    potentialTracks,
+    tracks,
+    tracksReloading,
+  ]);
 
   useEffect(() => {
     if (isPending) return;
-    setQueue(tracksWithFavorites.map(toPlayerBarTrack));
-  }, [isPending, setQueue, tracksWithFavorites]);
-
-  useEffect(() => {
-    if (skipCatalog || !catalogQuery.isSuccess || !catalogQuery.data?.length) {
-      return;
-    }
-    const filtered = filterTracksForUi(catalogQuery.data, params);
-    const limit = 10;
-    const chunks = chunkList(filtered, limit);
-    queryClient.setQueryData<InfiniteData<TracksPageResponse>>(
-      ["tracks", "paged", params],
-      {
-        pages:
-          chunks.length === 0
-            ? [{ items: [], nextOffset: null }]
-            : chunks.map((items, i) => ({
-                items,
-                nextOffset:
-                  i * limit + items.length < filtered.length
-                    ? i * limit + limit
-                    : null,
-              })),
-        pageParams: chunks.length === 0 ? [0] : chunks.map((_, i) => i * limit),
-      },
-    );
-  }, [
-    catalogQuery.data,
-    catalogQuery.isSuccess,
-    params,
-    queryClient,
-    skipCatalog,
-  ]);
+    setQueue(tracksWithFavorites.rows.map(toPlayerBarTrack));
+  }, [isPending, setQueue, tracksWithFavorites.rows]);
 
   const tryFetchNext = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {
@@ -242,28 +134,23 @@ export function TracksPage() {
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const { ref: sentinelRef, inView } = useInView({
-    rootMargin: "200px 0px",
-    threshold: 0,
-  });
-
-  useEffect(() => {
-    if (inView) tryFetchNext();
-  }, [inView, tryFetchNext]);
-
-  useEffect(() => {
-    if (!hasNextPage || isFetchingNextPage) return;
-    if (document.documentElement.scrollHeight <= window.innerHeight + 2) {
-      fetchNextPage();
-    }
-  }, [tracks, fetchNextPage, hasNextPage, isFetchingNextPage]);
+  const reloadTracks = () => {
+    setTracksReloading(true);
+    const page1Ids = parkSlicedTracksListPages(queryClient, params);
+    void Promise.all([
+      refetch(),
+      playlistId ? playlistQuery.refetch() : Promise.resolve(),
+    ])
+      .then(() => parkTracksListPageOrphans(queryClient, params, page1Ids))
+      .finally(() => setTracksReloading(false));
+  };
 
   const pageTitle = activePlaylist?.title ?? "Треки";
   const showPlaylists = !playlistId;
 
   return (
     <div className="flex min-w-0">
-      <section className="min-w-0 flex-1">
+      <section className="min-w-0 flex-1 overflow-x-hidden">
         {playlistId ? (
           <nav className="mb-[51px]" aria-label="Навигация">
             <Button
@@ -280,6 +167,20 @@ export function TracksPage() {
                   year: undefined,
                 }}
                 aria-label="Вернуться назад"
+                onMouseEnter={() => {
+                  void prefetchTracksList(queryClient, {
+                    search: urlSearch.trim(),
+                    artists: [],
+                    genres: [],
+                  });
+                }}
+                onFocus={() => {
+                  void prefetchTracksList(queryClient, {
+                    search: urlSearch.trim(),
+                    artists: [],
+                    genres: [],
+                  });
+                }}
               >
                 <svg
                   width="16"
@@ -308,25 +209,59 @@ export function TracksPage() {
           <TracksFiltersPanel className="mb-0 min-[1300px]:mb-[51px]" />
         ) : null}
 
-        {showPlaylists ? <PlaylistsPanel layout="mobile" /> : null}
-
-        {isError ? (
-          <p className="mt-6 text-red-500">
-            Не удалось загрузить треки
-            {error instanceof Error ? `: ${error.message}` : ""}
-          </p>
-        ) : null}
-        {!isError && isFetching && !isFetchingNextPage && !isPending ? (
-          <p className="mt-2 text-sm text-white/50">Обновление…</p>
+        {showPlaylists && !widePlaylists ? (
+          <PlaylistsPanel layout="mobile" />
         ) : null}
 
-        {!isError ? (
+        {playlistMissing ? (
+          <p className="mt-6 text-white/50">Плейлист не найден</p>
+        ) : null}
+
+        {isError && !playlistMissing ? (
+          <div className={showPlaylists ? "" : "mt-6"}>
+            <p className="text-red-500">
+              Не удалось загрузить треки
+              {error instanceof Error ? `: ${error.message}` : ""}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={tracksReloading}
+              onClick={reloadTracks}
+              className="mt-3 h-auto cursor-pointer gap-[3px] rounded-[60px] border-border-strong pt-[5.5px] pb-[9.5px] pl-[10px] pr-[15px] text-base font-normal leading-[1.15] tracking-[0.001em] text-fg shadow-none hover:border-accent-hover hover:bg-transparent hover:text-accent-hover active:border-accent-active active:bg-control-active-bg active:text-accent-active focus-visible:ring-0"
+              aria-label="Обновить треки"
+            >
+              <RefreshCw
+                className={tracksReloading ? "animate-spin" : undefined}
+              />
+              Обновить
+            </Button>
+          </div>
+        ) : null}
+
+        {!isError && !playlistMissing ? (
           <div className="mt-6">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending || tracksReloading}
+              onClick={reloadTracks}
+              className="mb-3 h-auto cursor-pointer gap-[3px] rounded-[60px] border-border-strong pt-[5.5px] pb-[9.5px] pl-[10px] pr-[15px] text-base font-normal leading-[1.15] tracking-[0.001em] text-fg shadow-none hover:border-accent-hover hover:bg-transparent hover:text-accent-hover active:border-accent-active active:bg-control-active-bg active:text-accent-active focus-visible:ring-0"
+              aria-label="Обновить треки"
+            >
+              <RefreshCw
+                className={tracksReloading ? "animate-spin" : undefined}
+              />
+              Обновить
+            </Button>
             <TracksTable
-              tracks={tracksWithFavorites}
+              tracks={tracksWithFavorites.rows}
+              placeholderIds={tracksWithFavorites.placeholderIds}
               isPending={isPending}
               isFetchingNextPage={isFetchingNextPage}
-              sentinelRef={sentinelRef}
+              isPlaceholderData={isPlaceholderData}
+              isRevalidating={tracksReloading}
+              onEndReached={tryFetchNext}
               activeTrackId={currentTrackId}
               onTrackSelect={(track) => selectTrack(toPlayerBarTrack(track))}
             />
@@ -334,7 +269,9 @@ export function TracksPage() {
         ) : null}
       </section>
 
-      {showPlaylists ? <PlaylistsPanel layout="desktop" /> : null}
+      {showPlaylists && widePlaylists ? (
+        <PlaylistsPanel layout="desktop" />
+      ) : null}
     </div>
   );
 }

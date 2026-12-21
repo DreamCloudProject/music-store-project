@@ -1,48 +1,53 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 
-import { mapCmsTracks } from "@/entities/track";
+import { mapCmsTrack } from "@/entities/track";
+import { useAuthStore } from "@/features/auth";
 import { useFavoriteSellerSkuIdsQuery } from "@/features/toggle-track-favorite";
 import { toPlayerBarTrack, usePlaybackStore } from "@/widgets/player-bar";
-import { fetchTracksByIds } from "@/widgets/tracks-catalog";
+import {
+  missingTracksQueryOptions,
+  type CmsSellerSkuItem,
+} from "@/widgets/tracks-catalog";
 import { TracksTable } from "@/widgets/tracks-table";
 
-const EMPTY_IDS: string[] = [];
+const emptyIds: string[] = [];
 
 export function MyTracksPage() {
+  const queryClient = useQueryClient();
+  const username = useAuthStore((state) => state.session?.username) ?? "";
   const { search: urlSearch } = useSearch({ from: "/_studio/my-tracks" });
   const currentTrackId = usePlaybackStore((state) => state.currentTrack?.id);
   const selectTrack = usePlaybackStore((state) => state.selectTrack);
   const setQueue = usePlaybackStore((state) => state.setQueue);
   const idsQuery = useFavoriteSellerSkuIdsQuery();
-  const ids = idsQuery.data ?? EMPTY_IDS;
+  const ids = idsQuery.data ?? emptyIds;
 
-  const tracksQuery = useQuery({
-    queryKey: ["tracks", "favorites-skus", ids],
-    enabled: !idsQuery.isPending || ids.length > 0,
-    queryFn: async () => {
-      if (!ids.length) return [];
-      const page = await fetchTracksByIds(ids);
-      const byId = new Map(
-        mapCmsTracks(page.items).map((track) => [track.id, track]),
-      );
-      return ids.flatMap((id) => {
-        const track = byId.get(id);
-        return track ? [{ ...track, favorite: true }] : [];
-      });
-    },
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: true,
+  const byIdQueries = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["tracks", "byId", id] as const,
+      queryFn: () =>
+        queryClient.getQueryData<CmsSellerSkuItem>(["tracks", "byId", id]),
+      enabled: false,
+      staleTime: 1000 * 60 * 5,
+      gcTime: 1000 * 60 * 30,
+    })),
   });
 
-  const idsSet = useMemo(() => new Set(ids), [ids]);
+  const missingIds = ids.filter((_, index) => byIdQueries[index]?.data == null);
+
+  const hydrateQuery = useQuery({
+    ...missingTracksQueryOptions(queryClient, ids, username),
+    enabled: Boolean(username) && idsQuery.isSuccess && missingIds.length > 0,
+  });
+
   const tracks = useMemo(() => {
-    const visible = (tracksQuery.data ?? []).filter((track) =>
-      idsSet.has(track.id),
-    );
+    const visible = ids.flatMap((_, index) => {
+      const item = byIdQueries[index]?.data;
+      if (item == null) return [];
+      return [{ ...mapCmsTrack(item), favorite: true }];
+    });
     const needle = urlSearch.trim().toLowerCase();
     if (!needle) return visible;
     return visible.filter((track) =>
@@ -50,12 +55,14 @@ export function MyTracksPage() {
         .toLowerCase()
         .includes(needle),
     );
-  }, [idsSet, tracksQuery.data, urlSearch]);
+  }, [byIdQueries, ids, urlSearch]);
 
   const isPending =
     (idsQuery.isPending && !ids.length) ||
-    (ids.length > 0 && tracksQuery.isPending);
-  const isError = idsQuery.isError || tracksQuery.isError;
+    (ids.length > 0 && tracks.length === 0 && hydrateQuery.isPending);
+  const isError = idsQuery.isError || hydrateQuery.isError;
+  const pendingRowCount =
+    !isPending && idsQuery.isSuccess ? missingIds.length : 0;
 
   useEffect(() => {
     if (isPending || !idsQuery.isSuccess) return;
@@ -76,16 +83,21 @@ export function MyTracksPage() {
         <p className="mt-6 text-white/50">Пока нет избранных треков</p>
       ) : null}
 
-      {!isError && !isPending && ids.length > 0 && !tracks.length ? (
+      {!isError &&
+      !isPending &&
+      ids.length > 0 &&
+      !tracks.length &&
+      pendingRowCount === 0 ? (
         <p className="mt-6 text-white/50">Ничего не найдено</p>
       ) : null}
 
-      {!isError && (isPending || tracks.length > 0) ? (
+      {!isError && (isPending || tracks.length > 0 || pendingRowCount > 0) ? (
         <div className="mt-6">
           <TracksTable
             tracks={tracks}
             isPending={isPending}
             isFetchingNextPage={false}
+            pendingRowCount={pendingRowCount}
             activeTrackId={currentTrackId}
             onTrackSelect={(track) => selectTrack(toPlayerBarTrack(track))}
           />
