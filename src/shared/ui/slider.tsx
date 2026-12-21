@@ -3,11 +3,15 @@ import * as SliderPrimitive from "@radix-ui/react-slider";
 
 import { cn } from "../lib/utils";
 
+/** Пропсы Radix Slider: value/defaultValue, границы, шаг, события и ARIA. */
 export interface SliderProps extends React.ComponentPropsWithoutRef<
   typeof SliderPrimitive.Root
 > {
+  /** Дополнительные классы дорожки. */
   trackClassName?: string;
+  /** Дополнительные классы заполненной части дорожки. */
   rangeClassName?: string;
+  /** Дополнительные классы ползунка. */
   thumbClassName?: string;
 }
 
@@ -40,8 +44,8 @@ const Slider = React.forwardRef<
         className={cn(
           "relative flex touch-none select-none cursor-pointer",
           vertical
-            ? "h-full w-[36px] flex-col items-center justify-center"
-            : "h-[36px] w-full flex-row items-center",
+            ? "h-full w-[var(--slider-cross-size)] flex-col items-center justify-center"
+            : "h-[var(--slider-cross-size)] w-full flex-row items-center",
           className,
         )}
         {...props}
@@ -50,7 +54,9 @@ const Slider = React.forwardRef<
           data-slot="slider-track"
           className={cn(
             "relative cursor-pointer overflow-hidden rounded-full bg-primary/20",
-            vertical ? "h-full w-[2px]" : "h-[2px] w-full",
+            vertical
+              ? "h-full w-[var(--slider-track-thickness)]"
+              : "h-[var(--slider-track-thickness)] w-full",
             trackClassName,
           )}
         >

@@ -38,6 +38,8 @@ if (typeof document.elementFromPoint !== "function") {
   document.elementFromPoint = () => null;
 }
 
+window.scrollTo = () => {};
+
 afterEach(() => {
   cleanup();
   window.history.replaceState({}, "", "/");

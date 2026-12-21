@@ -1,0 +1,86 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as InputOTPStories from "./InputOTP.stories";
+
+<Meta of={InputOTPStories} name="Рекомендации" />
+
+# InputOTP: рекомендации
+
+`InputOTP` из `src/shared/ui/input-otp.tsx` — обёртка над `OTPInput` из пакета `input-otp`. Вводятся не отдельные поля, а одно скрытое нативное поле; `InputOTPSlot` только отображает символы. Ячейки вы рендерите сами, их количество должно совпадать с `maxLength`.
+
+<Canvas of={InputOTPStories.Playground} />
+<Controls of={InputOTPStories.Playground} />
+
+## Когда использовать
+
+- Коды подтверждения из письма или SMS: короткий фиксированный код.
+- Одноразовые PIN-коды в сценариях входа и подтверждения действий.
+- Когда важен автоввод из письма/браузера: `autoComplete="one-time-code"` работает через единственное поле.
+
+## Не использовать
+
+- Для паролей и произвольного текста: берите `Input` с `type="password"`.
+- Для длинных или переменных значений: `maxLength` обязателен, а число ячеек фиксировано.
+- Когда нужен посимвольный ввод с отдельными `input`/валидацией каждой ячейки: здесь одна строка, а не набор контролов.
+- Не рассчитывайте на встроенную ошибку: красного состояния и текста ошибки у компонента нет.
+
+## Контракты API
+
+- `value` + `onChange(newValue: string)` — контролируемый режим; колбэк получает всю строку, а не отдельный символ. Без `onChange` контролируемое поле заблокируется.
+- `defaultValue` — неконтролируемый режим (используется в Playground).
+- `maxLength` обязателен. `InputOTPGroup` и `InputOTPSlot index` нужно отрисовать под то же число; компонент не создаёт ячейки автоматически.
+- `pattern` — строка регулярного выражения (например, только цифры), `inputMode` и `autoComplete` пробрасываются в нативное поле.
+- `onComplete` вызывается по контракту `input-otp` при достижении `maxLength`; не заменяет проверку кода на сервере.
+- `disabled` гасит группу через `has-[:disabled]:opacity-50` и блокирует ввод; отдельного стиля ошибки нет.
+- `InputOTPSeparator` экспортируется, если код нужно визуально разделить (например, 3+3).
+
+## Доступность
+
+- Доступное имя задаётся через `id` + `<label htmlFor>` либо `aria-label`: `id` пробрасывается в нативное поле, поэтому связь с `label` работает.
+- Подсказку и ошибку связывайте через `aria-describedby` на `InputOTP`, а состояние — через `aria-invalid`; эти атрибуты уходят в нативное поле. Текст ошибки — отдельный элемент с `id`.
+- Не полагайтесь на цвет ячеек как на единственный сигнал: добавляйте текст.
+- После ошибки очищайте значение внешним состоянием и возвращайте фокус в поле, если это уместно.
+
+## Вставка и автозаполнение
+
+- Вставка полного кода и автозаполнение браузера приходят как целая строка через `onChange` — разбирать по ячейкам вручную не нужно.
+- Для нецифровых кодов задайте `pattern`; для преобразования вставленного текста у `OTPInput` есть `pasteTransformer`, он пробрасывается как обычный prop.
+- `autoComplete="one-time-code"` + `inputMode="numeric"` — практичная пара для цифровых кодов; не обещайте автозаполнение там, где браузер его не поддерживает.
+- Ячейки и перемещение фокуса — визуализация библиотеки; не вешайте на них собственные обработчики ввода.
+
+```tsx
+import { useState } from "react";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/shared/ui/input-otp";
+
+const CODE_LENGTH = 6;
+
+export function VerifyCodeInput() {
+  const [code, setCode] = useState("");
+  const hasError = code.length === CODE_LENGTH && code !== "123456";
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor="verify-code" className="text-sm font-medium">
+        Код подтверждения
+      </label>
+      <InputOTP
+        id="verify-code"
+        maxLength={CODE_LENGTH}
+        value={code}
+        onChange={(next) => setCode(next)}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="^\d+$"
+        aria-invalid={hasError || undefined}
+        aria-describedby="verify-code-hint"
+      >
+        <InputOTPGroup>
+          {Array.from({ length: CODE_LENGTH }, (_, index) => (
+            <InputOTPSlot key={index} index={index} />
+          ))}
+        </InputOTPGroup>
+      </InputOTP>
+      <p id="verify-code-hint">Введите шесть цифр из письма.</p>
+    </div>
+  );
+}
+```

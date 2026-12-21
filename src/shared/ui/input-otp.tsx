@@ -4,6 +4,24 @@ import { Minus } from "lucide-react";
 
 import { cn } from "../lib/utils";
 
+/**
+ * InputOTP — поле ввода одноразового кода (OTP) на базе пакета `input-otp`.
+ *
+ * Ввод обрабатывает визуально скрытое поле, а символы отображают
+ * дочерние компоненты `InputOTPGroup` и `InputOTPSlot`.
+ *
+ * Пропсы:
+ * - `maxLength` — максимальное количество символов кода (обязательный проп);
+ * - `value` / `defaultValue` — значение поля в контролируемом или неконтролируемом режиме;
+ * - `onChange` — вызывается при каждом изменении значения;
+ * - `onComplete` — вызывается, когда введено `maxLength` символов;
+ * - `pattern` — регулярное выражение, проверяющее вводимое значение;
+ * - `inputMode` — режим экранной клавиатуры (по умолчанию `"numeric"`);
+ * - `textAlign` — выравнивание текста внутри поля (по умолчанию `"left"`);
+ * - `disabled` — блокирует ввод;
+ * - `className` — классы для скрытого поля ввода;
+ * - `containerClassName` — классы для контейнера, оборачивающего поле и слоты.
+ */
 const InputOTP = React.forwardRef<
   React.ElementRef<typeof OTPInput>,
   React.ComponentPropsWithoutRef<typeof OTPInput>
@@ -20,6 +38,13 @@ const InputOTP = React.forwardRef<
 ));
 InputOTP.displayName = "InputOTP";
 
+/**
+ * InputOTPGroup — флекс-контейнер для слотов и разделителей кода.
+ *
+ * Пропсы:
+ * - `className` — дополнительные классы контейнера;
+ * - остальные — стандартные атрибуты `div`, включая `ref`.
+ */
 const InputOTPGroup = React.forwardRef<
   React.ElementRef<"div">,
   React.ComponentPropsWithoutRef<"div">
@@ -32,6 +57,18 @@ const InputOTPGroup = React.forwardRef<
 ));
 InputOTPGroup.displayName = "InputOTPGroup";
 
+/**
+ * InputOTPSlot — отдельный слот кода, отображающий один символ.
+ *
+ * Слот читает символ, признак активности и состояние каретки из контекста
+ * `OTPInputContext`, поэтому должен рендериться внутри `InputOTP`.
+ *
+ * Пропсы:
+ * - `index` — номер слота (нумерация с нуля); по нему из контекста берутся
+ *   символ и состояние активности. Обязательный проп;
+ * - `className` — дополнительные классы слота;
+ * - остальные — стандартные атрибуты `div`, включая `ref`.
+ */
 const InputOTPSlot = React.forwardRef<
   React.ElementRef<"div">,
   React.ComponentPropsWithoutRef<"div"> & { index: number }
@@ -42,10 +79,12 @@ const InputOTPSlot = React.forwardRef<
   return (
     <div
       ref={ref}
+      data-slot="input-otp-slot"
       className={cn(
-        "relative flex h-auto min-h-0 flex-1 cursor-text items-center justify-center rounded-none border-0 border-b border-[#d0cece] bg-transparent px-0 py-2 text-[18px] font-normal leading-[1.33] tracking-[-0.003em] text-foreground shadow-none transition-colors hover:border-[#3f007d] hover:shadow-[inset_0_-1px_0_0_#3f007d]",
-        isActive && "z-10 border-[#271a58] shadow-[inset_0_-1px_0_0_#271a58]",
-        !char && "text-[#d0cece]",
+        "relative flex h-auto min-h-0 flex-1 cursor-text items-center justify-center rounded-none border-0 border-b border-auth-control-border bg-transparent px-0 py-2 text-[18px] font-normal leading-[1.33] tracking-[-0.003em] text-foreground shadow-none transition-colors hover:border-auth-control-border-hover hover:shadow-[inset_0_-1px_0_0_var(--auth-control-border-hover)]",
+        isActive &&
+          "z-10 border-auth-control-border-focus shadow-[inset_0_-1px_0_0_var(--auth-control-border-focus)]",
+        !char && "text-auth-control-border",
         className,
       )}
       {...props}
@@ -55,7 +94,7 @@ const InputOTPSlot = React.forwardRef<
       </span>
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-4 w-px animate-caret-blink bg-[#271a58] duration-1000" />
+          <div className="h-4 w-px animate-caret-blink bg-auth-control-border-focus duration-1000" />
         </div>
       )}
     </div>
@@ -63,6 +102,13 @@ const InputOTPSlot = React.forwardRef<
 });
 InputOTPSlot.displayName = "InputOTPSlot";
 
+/**
+ * InputOTPSeparator — визуальный разделитель между группами слотов кода.
+ *
+ * Пропсы:
+ * - `className` — дополнительные классы разделителя;
+ * - остальные — стандартные атрибуты `div`, включая `ref`.
+ */
 const InputOTPSeparator = React.forwardRef<
   React.ElementRef<"div">,
   React.ComponentPropsWithoutRef<"div">

@@ -1,0 +1,65 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as BadgeStories from "./Badge.stories";
+
+<Meta of={BadgeStories} name="Рекомендации" />
+
+# Badge: рекомендации
+
+Бейдж из `src/shared/ui/badge.tsx` — неинтерактивная метка (`<div data-slot="badge">`) с вариантами `badgeVariants`: `default`, `secondary`, `destructive`, `outline`.
+
+<Canvas of={BadgeStories.Playground} />
+<Controls of={BadgeStories.Playground} />
+
+## Когда использовать
+
+- `default` — счётчик или количество в наборе (например, выбранные фильтры).
+- `secondary` — нейтральный статус или категория.
+- `destructive` — критический статус: ошибка, блокировка.
+- `outline` — метка на плотном фоне, где заливка мешает.
+
+## Не использовать
+
+- Не делайте бейдж кнопкой: у него нет роли, фокуса и обработчиков.
+- Не кладите длинный текст — бейдж рассчитан на число или 1–2 слова.
+- Не передавайте `onClick` в бейдж: интерактивность должна быть у соседней или управляющей кнопки.
+
+Поскольку `Badge` рендерит `<div>`, не вкладывайте его напрямую внутрь `<button>` (блочный элемент внутри кнопки невалиден по HTML-спецификации). Размещайте счётчик рядом с кнопкой или связывайте через `aria-describedby`:
+
+```tsx
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+
+<div className="inline-flex items-center gap-2">
+  <Button type="button" variant="outline" aria-describedby="filters-count">
+    Фильтры
+  </Button>
+  <Badge id="filters-count" aria-label="Выбрано фильтров: 2">
+    2
+  </Badge>
+</div>;
+```
+
+## Варианты
+
+| variant       | Назначение                    |
+| ------------- | ----------------------------- |
+| `default`     | счётчик, акцентная метка      |
+| `secondary`   | нейтральный статус, категория |
+| `destructive` | ошибка, критический статус    |
+| `outline`     | метка без заливки на фоне     |
+
+```tsx
+import { Badge } from "@/shared/ui/badge";
+
+<Badge>3</Badge>
+<Badge variant="secondary">Черновик</Badge>
+<Badge variant="destructive">Ошибка</Badge>
+<Badge variant="outline">Новое</Badge>
+```
+
+## Доступность
+
+- Бейдж не попадает в порядок фокуса — это ожидаемо для метки.
+- Число без контекста озвучивается как есть; если смысл неочевиден, добавьте `aria-label` на контейнер или поясняющий текст рядом.
+
+<Canvas of={BadgeStories.AllVariants} />

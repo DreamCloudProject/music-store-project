@@ -19,16 +19,16 @@ export const buttonVariants = cva(
           "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        auth: "w-full select-none rounded-[6px] bg-auth text-[18px] font-normal leading-[1.33] tracking-[-0.003em] text-auth-foreground outline-none hover:bg-auth-hover active:bg-auth-active focus-visible:bg-auth-hover focus-visible:outline-none focus-visible:ring-0 disabled:border-transparent disabled:bg-[#d9d9d9] disabled:text-white disabled:opacity-100 disabled:shadow-none disabled:ring-0 disabled:outline-none",
+        auth: "w-full select-none rounded-auth bg-auth text-[length:var(--auth-font-size)] font-normal leading-[var(--auth-line-height)] tracking-[var(--auth-letter-spacing)] text-auth-foreground outline-none hover:bg-auth-hover active:bg-auth-active focus-visible:bg-auth-hover focus-visible:outline-none focus-visible:ring-0 disabled:border-transparent disabled:bg-auth-disabled-bg disabled:text-auth-disabled-fg disabled:opacity-100 disabled:shadow-none disabled:ring-0 disabled:outline-none",
         "auth-outline":
-          "w-full select-none rounded-[6px] border border-[#d0cece] bg-white text-[18px] font-normal leading-[1.33] tracking-[-0.003em] text-black outline-none hover:bg-[#f4f5f6] active:bg-[#d9d9d9] focus-visible:bg-[#f4f5f6] focus-visible:outline-none focus-visible:ring-0 disabled:border-[#d9d9d9] disabled:bg-[#d9d9d9] disabled:text-white disabled:opacity-100 disabled:shadow-none disabled:ring-0 disabled:outline-none",
+          "w-full select-none rounded-auth border border-auth-control-border bg-auth-outline-bg text-[length:var(--auth-font-size)] font-normal leading-[var(--auth-line-height)] tracking-[var(--auth-letter-spacing)] text-auth-outline-fg outline-none hover:bg-auth-outline-hover-bg active:bg-auth-outline-active-bg focus-visible:bg-auth-outline-hover-bg focus-visible:outline-none focus-visible:ring-0 disabled:border-auth-disabled-bg disabled:bg-auth-disabled-bg disabled:text-auth-disabled-fg disabled:opacity-100 disabled:shadow-none disabled:ring-0 disabled:outline-none",
       },
       size: {
         default: "h-9 px-4 py-2",
         sm: "h-8 rounded-md px-3 text-xs",
         lg: "h-10 rounded-md px-8",
         icon: "h-9 w-9",
-        auth: "h-auto min-h-0 px-0 py-[14px]",
+        auth: "h-auto min-h-0 px-0 py-[var(--auth-padding-y)]",
       },
     },
     defaultVariants: {
@@ -42,6 +42,7 @@ export interface ButtonProps
   extends
     React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
+  /** Рендерить дочерний элемент через Radix Slot вместо `<button>`, наследуя стили и пропсы. */
   asChild?: boolean;
 }
 
@@ -53,6 +54,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       (variant === "auth" || variant === "auth-outline" ? "auth" : "default");
     return (
       <Comp
+        data-slot="button"
         className={cn(
           buttonVariants({ variant, size: resolvedSize, className }),
         )}

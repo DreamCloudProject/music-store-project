@@ -1,0 +1,26 @@
+[
+  {
+    "id": "theme-light",
+    "name": "Light",
+    "selectedTokenSets": {
+      "core": "enabled",
+      "semantic/light": "enabled",
+      "semantic/dark": "disabled",
+      "component": "enabled"
+    },
+    "$figmaStyleReferences": {},
+    "$figmaVariableReferences": {}
+  },
+  {
+    "id": "theme-dark",
+    "name": "Dark",
+    "selectedTokenSets": {
+      "core": "enabled",
+      "semantic/light": "disabled",
+      "semantic/dark": "enabled",
+      "component": "enabled"
+    },
+    "$figmaStyleReferences": {},
+    "$figmaVariableReferences": {}
+  }
+]

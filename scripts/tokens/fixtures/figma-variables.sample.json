@@ -1,0 +1,179 @@
+{
+  "status": 200,
+  "meta": {
+    "variableCollections": {
+      "coll:core": {
+        "id": "coll:core",
+        "name": "Core",
+        "defaultModeId": "mode:core-default",
+        "modes": [{ "modeId": "mode:core-default", "name": "Default" }]
+      },
+      "coll:semantic": {
+        "id": "coll:semantic",
+        "name": "Semantic",
+        "defaultModeId": "mode:light",
+        "modes": [
+          { "modeId": "mode:light", "name": "Light" },
+          { "modeId": "mode:dark", "name": "Dark" }
+        ]
+      },
+      "coll:component": {
+        "id": "coll:component",
+        "name": "Component",
+        "defaultModeId": "mode:component-default",
+        "modes": [{ "modeId": "mode:component-default", "name": "Default" }]
+      }
+    },
+    "variables": {
+      "var:white": {
+        "id": "var:white",
+        "name": "color/white",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:core",
+        "valuesByMode": {
+          "mode:core-default": { "r": 1, "g": 1, "b": 1, "a": 1 }
+        }
+      },
+      "var:neutral50": {
+        "id": "var:neutral50",
+        "name": "color/neutral/50",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:core",
+        "valuesByMode": {
+          "mode:core-default": {
+            "r": 0.9647058824,
+            "g": 0.9607843137,
+            "b": 0.9529411765,
+            "a": 1
+          }
+        }
+      },
+      "var:neutral950": {
+        "id": "var:neutral950",
+        "name": "color/neutral/950",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:core",
+        "valuesByMode": {
+          "mode:core-default": {
+            "r": 0.0941176471,
+            "g": 0.0941176471,
+            "b": 0.0941176471,
+            "a": 1
+          }
+        }
+      },
+      "var:purple500": {
+        "id": "var:purple500",
+        "name": "color/purple/500",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:core",
+        "valuesByMode": {
+          "mode:core-default": {
+            "r": 0.6784313725,
+            "g": 0.3803921569,
+            "b": 1,
+            "a": 1
+          }
+        }
+      },
+      "var:radiusAuth": {
+        "id": "var:radiusAuth",
+        "name": "radius/auth",
+        "resolvedType": "FLOAT",
+        "variableCollectionId": "coll:core",
+        "valuesByMode": { "mode:core-default": 6 }
+      },
+      "var:fontSans": {
+        "id": "var:fontSans",
+        "name": "font/sans",
+        "resolvedType": "STRING",
+        "variableCollectionId": "coll:core",
+        "valuesByMode": { "mode:core-default": "Inter, sans-serif" }
+      },
+      "var:appBg": {
+        "id": "var:appBg",
+        "name": "appBg",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:semantic",
+        "valuesByMode": {
+          "mode:light": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:white"
+          },
+          "mode:dark": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:neutral950"
+          }
+        }
+      },
+      "var:fg": {
+        "id": "var:fg",
+        "name": "fg",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:semantic",
+        "valuesByMode": {
+          "mode:light": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:neutral950"
+          },
+          "mode:dark": { "type": "VARIABLE_ALIAS", "id": "var:white" }
+        }
+      },
+      "var:accentHover": {
+        "id": "var:accentHover",
+        "name": "accentHover",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:semantic",
+        "description": "Брендовый акцент для рамок и подсветки. Как цвет текста на светлых поверхностях не применяется.",
+        "valuesByMode": {
+          "mode:light": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:purple500"
+          },
+          "mode:dark": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:purple500"
+          }
+        }
+      },
+      "var:authControlBorder": {
+        "id": "var:authControlBorder",
+        "name": "authControl/border",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:component",
+        "valuesByMode": {
+          "mode:component-default": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:neutral50"
+          }
+        }
+      },
+      "var:authControlRadius": {
+        "id": "var:authControlRadius",
+        "name": "authControl/radius",
+        "resolvedType": "FLOAT",
+        "variableCollectionId": "coll:component",
+        "valuesByMode": {
+          "mode:component-default": {
+            "type": "VARIABLE_ALIAS",
+            "id": "var:radiusAuth"
+          }
+        }
+      },
+      "var:sheetOverlay": {
+        "id": "var:sheetOverlay",
+        "name": "sheet/overlay",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "coll:component",
+        "valuesByMode": {
+          "mode:component-default": {
+            "r": 0,
+            "g": 0,
+            "b": 0,
+            "a": 0.5
+          }
+        }
+      }
+    }
+  }
+}

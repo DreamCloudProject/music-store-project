@@ -1,0 +1,105 @@
+/* Создано командой npm run tokens:build. Изменяйте tokens.json, не этот файл. */
+@layer base {
+  :root {
+    --core-color-white: #ffffff;
+    --core-color-black: #000000;
+    --core-color-black-alpha50: rgba(0, 0, 0, 0.5);
+    --core-color-neutral-50: #f6f5f3;
+    --core-color-neutral-100: #f4f5f6;
+    --core-color-neutral-150: #e8e8e8;
+    --core-color-neutral-200: #e8e7e5;
+    --core-color-neutral-300: #d9d9d9;
+    --core-color-neutral-350: #d0cece;
+    --core-color-neutral-400: #cfcfcf;
+    --core-color-neutral-450: #b0b0b0;
+    --core-color-neutral-500: #acacac;
+    --core-color-neutral-600: #797979;
+    --core-color-neutral-650: #6b7280;
+    --core-color-neutral-700: #696969;
+    --core-color-neutral-750: #4e4e4e;
+    --core-color-neutral-800: #4b4949;
+    --core-color-neutral-850: #313131;
+    --core-color-neutral-900: #1a1a1a;
+    --core-color-neutral-950: #181818;
+    --core-color-purple-200: #d9b6ff;
+    --core-color-purple-400: #b672ff;
+    --core-color-purple-500: #ad61ff;
+    --core-color-purple-800: #3f007d;
+    --core-color-purple-900: #271a58;
+    --core-radius-none: 0px;
+    --core-radius-sm: calc(var(--radius) - 4px);
+    --core-radius-md: calc(var(--radius) - 2px);
+    --core-radius-lg: var(--radius);
+    --core-radius-auth: 6px;
+    --core-radius-pill: 10px;
+    --core-radius-full: 9999px;
+    --core-typography-font-size-xs: 0.75rem;
+    --core-typography-font-size-sm: 0.875rem;
+    --core-typography-font-size-base: 1rem;
+    --core-typography-font-size-auth: 1.125rem;
+    --core-typography-line-height-tight: 1.15;
+    --core-typography-line-height-snug: 1.33;
+    --core-typography-line-height-normal: 1.5;
+    --core-typography-letter-spacing-auth: -0.003em;
+    --core-typography-letter-spacing-search: 0.001em;
+    --core-spacing-auth-button-y: 14px;
+    --core-spacing-search-field-y: 15px;
+    --core-spacing-search-field-left: 28px;
+    --core-spacing-slider-cross-size: 36px;
+    --core-spacing-slider-track-thickness: 2px;
+    --core-spacing-menu-radio-size: 19px;
+    --core-spacing-menu-radio-indicator-size: 11px;
+    --app-bg: var(--core-color-white);
+    --sidebar-bg: var(--core-color-neutral-50);
+    --fg: var(--core-color-neutral-950);
+    --fg-muted: var(--core-color-neutral-750);
+    --border-strong: var(--core-color-neutral-950);
+    --border-muted: var(--core-color-neutral-750);
+    --surface-elevated: var(--core-color-white);
+    --surface-muted: var(--core-color-neutral-100);
+    --accent-hover: var(--core-color-purple-200);
+    --accent-active: var(--core-color-purple-500);
+    --accent-selected: var(--core-color-purple-400);
+    --badge: var(--core-color-purple-500);
+    --skeleton: var(--core-color-neutral-200);
+    --auth-control-border: var(--core-color-neutral-350);
+    --auth-control-border-hover: var(--core-color-purple-800);
+    --auth-control-border-focus: var(--core-color-purple-900);
+    --auth-disabled-bg: var(--core-color-neutral-300);
+    --auth-disabled-fg: var(--core-color-white);
+    --auth-outline-bg: var(--core-color-white);
+    --auth-outline-fg: var(--core-color-black);
+    --auth-outline-hover-bg: var(--core-color-neutral-100);
+    --auth-outline-active-bg: var(--core-color-neutral-300);
+    --auth-radius: var(--core-radius-auth);
+    --auth-font-size: var(--core-typography-font-size-auth);
+    --auth-line-height: var(--core-typography-line-height-snug);
+    --auth-letter-spacing: var(--core-typography-letter-spacing-auth);
+    --auth-padding-y: var(--core-spacing-auth-button-y);
+    --scrollbar-radius: var(--core-radius-pill);
+    --stale-refetch-fallback: var(--core-color-neutral-450);
+    --stale-refetch-highlight: var(--core-color-white);
+    --sheet-overlay: var(--core-color-black-alpha50);
+    --dropdown-menu-radio-size: var(--core-spacing-menu-radio-size);
+    --dropdown-menu-radio-indicator-size: var(
+      --core-spacing-menu-radio-indicator-size
+    );
+    --slider-cross-size: var(--core-spacing-slider-cross-size);
+    --slider-track-thickness: var(--core-spacing-slider-track-thickness);
+  }
+  .dark {
+    --app-bg: var(--core-color-neutral-950);
+    --sidebar-bg: var(--core-color-neutral-950);
+    --fg: var(--core-color-white);
+    --fg-muted: var(--core-color-neutral-750);
+    --border-strong: var(--core-color-white);
+    --border-muted: var(--core-color-neutral-750);
+    --surface-elevated: var(--core-color-neutral-850);
+    --surface-muted: var(--core-color-neutral-850);
+    --accent-hover: var(--core-color-purple-200);
+    --accent-active: var(--core-color-purple-500);
+    --accent-selected: var(--core-color-purple-400);
+    --badge: var(--core-color-purple-500);
+    --skeleton: var(--core-color-neutral-850);
+  }
+}

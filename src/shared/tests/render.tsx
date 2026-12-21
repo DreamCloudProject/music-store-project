@@ -68,10 +68,15 @@ export function createTestProviders({
       z.object({ search: z.string().optional().default("") }).parse(raw),
     component: () => <>{children}</>,
   });
+  const queryCacheRoute = createRoute({
+    getParentRoute: () => studioRoute,
+    path: "/query-cache",
+    component: () => <>{children}</>,
+  });
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: [initialEntry] }),
     routeTree: rootRoute.addChildren([
-      studioRoute.addChildren([indexRoute, myTracksRoute]),
+      studioRoute.addChildren([indexRoute, myTracksRoute, queryCacheRoute]),
       signInRoute,
       signUpRoute,
       verifyCodeRoute,

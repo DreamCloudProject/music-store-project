@@ -192,11 +192,9 @@ describe("PlayerBar", () => {
     expect(vertical).toHaveAttribute("aria-valuenow", "52");
     expect(latestAudio?.volume).toBeCloseTo(0.52);
     expect(
-      screen.getByRole("slider", {
-        name: "Громкость",
-        // testing-library runtime option; missing in local ByRoleOptions typings
-        orientation: "horizontal",
-      } as { name: string; orientation: "horizontal" }),
+      screen
+        .getAllByRole("slider", { name: "Громкость" })
+        .find((el) => el.getAttribute("aria-orientation") === "horizontal"),
     ).toHaveAttribute("aria-valuenow", "52");
   });
 

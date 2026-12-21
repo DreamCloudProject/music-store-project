@@ -1,0 +1,85 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as InputGroupStories from "./InputGroup.stories";
+import * as SearchFieldStories from "./SearchField.stories";
+
+<Meta of={InputGroupStories} name="Рекомендации" />
+
+# InputGroup: рекомендации
+
+`InputGroup` из `src/shared/ui/input-group.tsx` — контейнер-обёртка, а не поле ввода. Поле рендерит `InputGroupInput` (это `Input` с `variant="default"`), а `InputGroupAddon` показывает аддон поверх поля с выравниванием `inline-start` (по умолчанию), `inline-end`, `block-start` или `block-end`. Аддоны позиционируются абсолютно, поэтому отступ под них задаётся вручную через классы поля.
+
+<Canvas of={InputGroupStories.Playground} />
+<Controls of={InputGroupStories.Playground} />
+
+## Когда использовать
+
+- К полю нужна единица измерения, префикс валюты, домен почты или поясняющий текст.
+- Нужна иконка или кнопка внутри поля (пример — `SearchField`, собранный из `InputGroup`).
+- Нужна компоновка «поле + аддон» без отдельного layout-контейнера.
+
+## Не использовать
+
+- Как форму или набор полей: `InputGroup` принимает только props `div`, поля и аддоны передаются детьми.
+- Для подписи и текста ошибки: они остаются отдельными элементами рядом, а не аддонами.
+- Для длинных аддонов: они абсолютные и перекрывают ввод; следите за отступами и шириной.
+- Не навешивайте `aria-describedby`/`aria-invalid` на сам `InputGroup`: это `div` без роли, атрибуты должны быть на поле.
+
+## Доступность
+
+- `InputGroup` не имеет роли и доступного имени; связывайте `<label htmlFor>` с `id` у `InputGroupInput`.
+- Подсказку и ошибку задавайте на поле через `aria-describedby`, указывая на внешние элементы с `id`.
+- Декоративный аддон (единица измерения, валюта) скрывайте через `aria-hidden="true"`, чтобы он не дублировал смысл поля.
+- Интерактивный аддон (кнопка) должен быть настоящим `button` с доступным именем; не скрывайте его через `aria-hidden`.
+- Порядок табуляции: сначала поле, затем интерактивные аддоны; декоративные аддоны фокус не получают.
+
+## Практические рекомендации
+
+- `InputGroupInput` — это `Input` с `variant="default"`; `variant` можно переопределить через props, так как они пробрасываются после значения по умолчанию.
+- `InputGroupAddon` по умолчанию встаёт слева (`inline-start`) и перекрывает текст, поэтому полю нужен `pl-*`; для правого аддона — `pr-*` (в Playground используется `pr-14`).
+- `InputGroup` принимает `className` и прочие атрибуты `div`; поля и аддоны — свои собственные props.
+- Для нескольких аддонов задавайте разные `align` и не забывайте про взаимные отступы.
+- Аддон не влияет на значение поля: форматирование и парсинг (например, «руб.») остаются на стороне формы.
+
+```tsx
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/shared/ui/input-group";
+
+export function PriceField() {
+  return (
+    <div className="space-y-2">
+      <label htmlFor="price" className="text-sm font-medium">
+        Стоимость
+      </label>
+      <InputGroup>
+        <InputGroupInput
+          id="price"
+          type="number"
+          inputMode="numeric"
+          placeholder="1990"
+          aria-describedby="price-hint"
+          className="pr-14"
+        />
+        <InputGroupAddon
+          align="inline-end"
+          className="pr-3 text-sm text-muted-foreground"
+          aria-hidden="true"
+        >
+          руб.
+        </InputGroupAddon>
+      </InputGroup>
+      <p id="price-hint" className="text-sm text-muted-foreground">
+        Цена в рублях, без копеек.
+      </p>
+    </div>
+  );
+}
+```
+
+## Вторичная story
+
+`SearchField` — реальный пример `InputGroup` с интерактивным аддоном слева:
+
+<Canvas of={SearchFieldStories.Default} />

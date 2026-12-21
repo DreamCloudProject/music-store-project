@@ -1,0 +1,63 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as InputStories from "./Input.stories";
+
+<Meta of={InputStories} name="Рекомендации" />
+
+# Input: рекомендации
+
+Поле ввода из `src/shared/ui/input.tsx`: `inputVariants` с вариантами `underline` (по умолчанию, для форм входа) и `default` (коробочное). Все нативные атрибуты `<input>` проходят как есть.
+
+<Canvas of={InputStories.Playground} />
+<Controls of={InputStories.Playground} />
+
+## Когда использовать
+
+- `underline` — формы входа и регистрации, поля на одном экране.
+- `default` — компактные формы и диалоги, где нужна рамка.
+- `type` выбирайте по смыслу: `email`, `password`, `search`, `tel`, `number` — от него зависят клавиатура и автозаполнение.
+
+## Не использовать
+
+- Не оставляйте поле без доступного имени: `<label>` или `aria-label`.
+- Не показывайте ошибку только цветом — добавьте текст и `aria-describedby`.
+- Не подменяйте контролируемый `value` без `onChange`: ввод заблокируется. Для демонстраций используйте `defaultValue`.
+- Не используйте `placeholder` вместо подписи.
+
+## Подпись и подсказка
+
+Подпись связывается через `htmlFor`/`id`, подсказка — через `aria-describedby`.
+
+```tsx
+import { Input } from "@/shared/ui/input";
+
+<label htmlFor="email">Почта</label>
+<Input id="email" type="email" aria-describedby="email-hint" />
+<p id="email-hint">Нужна для входа и восстановления доступа.</p>
+```
+
+## Ошибка
+
+Текст ошибки — отдельный элемент с `id`, у поля `aria-invalid` и `aria-describedby` на этот `id`. `role="alert"` уместен, когда ошибка появляется динамически.
+
+```tsx
+import { Input } from "@/shared/ui/input";
+
+<label htmlFor="email">Почта</label>
+<Input
+  id="email"
+  type="email"
+  aria-invalid
+  aria-describedby="email-error"
+/>
+<p id="email-error">Введите адрес вида name@example.com</p>
+```
+
+## Размеры и состояния
+
+- Высота `default` — `h-9`; у `underline` высота задаётся `py-2` и `min-h-0`.
+- `disabled` гасит поле и блокирует ввод; `readOnly` оставляет текст доступным для копирования.
+- Фокус показывается через `focus-visible` токены темы.
+
+<Canvas of={InputStories.WithLabelAndError} />
+<Canvas of={InputStories.Underline} />
+<Canvas of={InputStories.DefaultBox} />

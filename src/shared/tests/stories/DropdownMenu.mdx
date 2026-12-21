@@ -1,0 +1,67 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as DropdownMenuStories from "./DropdownMenu.stories";
+
+<Meta of={DropdownMenuStories} name="Рекомендации" />
+
+# DropdownMenu: рекомендации
+
+Меню действий на Radix Dropdown Menu из `src/shared/ui/dropdown-menu.tsx`. `DropdownMenuContent` рендерится через портал в `document.body`, поэтому искать его в тестах нужно по `ownerDocument.body`, а не по canvas. Корень по умолчанию немодальный (`modal={false}`).
+
+<Canvas of={DropdownMenuStories.Playground} />
+<Controls of={DropdownMenuStories.Playground} />
+
+## Когда использовать
+
+- Список однотипных действий над объектом: «Добавить в очередь», «Открыть альбом», «Поделиться».
+- Компактное меню в тулбаре или на карточке трека.
+- Группы действий с `DropdownMenuLabel` и `DropdownMenuSeparator`, подменю через `DropdownMenuSub`.
+
+## Не использовать
+
+- Для навигации по разделам сайта — там нужны ссылки в разметке, а не пункты меню.
+- Для выбора значения в форме — берите `Select` / `FilterSelect`.
+- Для длинного контента с полями ввода — это `Dialog`/`Sheet`.
+- Не вкладывайте в `DropdownMenuItem` интерактивные элементы (кнопки, ссылки, чекбоксы): пункт сам является действием. Для переключателей есть `DropdownMenuCheckboxItem` и `DropdownMenuRadioItem`.
+
+## Доступность: что даёт компонент
+
+- Триггер получает `aria-haspopup="menu"` и корректный `aria-expanded`.
+- Открытие с клавиатуры (`Enter`, `Space`, `ArrowDown`) и перенос фокуса на первый активный пункт.
+- Навигация `ArrowUp`/`ArrowDown`, `Home`/`End`, поиск по первым буквам.
+- `Escape` закрывает меню и возвращает фокус на триггер; `Tab` уводит фокус и закрывает немодальное меню.
+- `disabled`-пункт пропускается клавиатурной навигацией и помечается `data-disabled`; `DropdownMenuSeparator` имеет роль разделителя.
+
+## Доступность: что добавляет потребитель
+
+- Триггером должен быть реальный интерактивный элемент: `<Button>` (как в stories) или `<button>` через `asChild`. Не вешайте триггер на `div`.
+- У триггера нужно осмысленное имя: текст или `aria-label` для иконочной кнопки.
+- Пункты должны иметь текстовую подпись. Если показываете только иконку — добавьте скрытый текст (`<span className="sr-only">…</span>`), а не полагайтесь на `aria-label`, который Radix переносит не так предсказуемо.
+- Управляемое состояние (`open` + `onOpenChange`) — на стороне потребителя; без `onOpenChange` меню «замрёт».
+
+```tsx
+import { Button } from "@/shared/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/shared/ui/dropdown-menu";
+
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button variant="ghost" aria-label="Действия с треком">
+      …
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent align="end">
+    <DropdownMenuLabel>Трек</DropdownMenuLabel>
+    <DropdownMenuItem onSelect={() => enqueue(track.id)}>
+      Добавить в очередь
+    </DropdownMenuItem>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem disabled>Недоступное действие</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>;
+```
