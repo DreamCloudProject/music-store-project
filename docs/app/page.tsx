@@ -18,6 +18,7 @@ export default function HomePage() {
             <FileTree.File name="getting-started.mdx" />
             <FileTree.File name="principles.mdx" />
             <FileTree.File name="architecture.mdx" />
+            <FileTree.File name="caching.mdx" />
             <FileTree.Folder name="foundations" defaultOpen>
               <FileTree.File name="tokens.mdx" />
               <FileTree.File name="colors.mdx" />

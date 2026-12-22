@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 const routes = [
   ["/", "Дизайн-система Music Store"],
   ["/architecture/", "Архитектура и слои"],
+  ["/caching/", "Кеширование и сессии"],
   ["/components/", "Компоненты"],
   ["/components/button/", "Button"],
   ["/foundations/colors/", "Цвета и темы"],

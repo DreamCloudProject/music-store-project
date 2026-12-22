@@ -123,12 +123,14 @@ function isPublicPersistQuery(queryKey: readonly unknown[]) {
 
 useAuthStore.subscribe((state, prev) => {
   if (prev.session && !state.session) {
+    void queryClient.cancelQueries();
     queryClient.clear();
     void persister.removeClient();
   }
 });
 
 window.resetMusicStoreCache = () => {
+  void queryClient.cancelQueries();
   queryClient.clear();
   void persister.removeClient();
   sessionStorage.removeItem("msw-favorites");

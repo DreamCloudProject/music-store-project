@@ -155,14 +155,28 @@ describe("favorite-tracks.query", () => {
   });
 
   describe("useToggleTrackFavoriteMutation", () => {
+    interface ToggleMutationContext {
+      session: { username: string } | null;
+      username: string;
+    }
+
     interface ToggleMutationConfig {
       mutationFn: (vars: { id: string; favorite: boolean }) => Promise<unknown>;
-      onMutate: (vars: { id: string; favorite: boolean }) => Promise<unknown>;
+      onMutate: (vars: {
+        id: string;
+        favorite: boolean;
+      }) => Promise<ToggleMutationContext>;
       onError: (
         error: unknown,
         vars: { id: string; favorite: boolean },
+        context: ToggleMutationContext | undefined,
       ) => void;
-      onSettled: () => Promise<unknown>;
+      onSettled: (
+        data: unknown,
+        error: unknown,
+        vars: { id: string; favorite: boolean },
+        context: ToggleMutationContext | undefined,
+      ) => Promise<unknown>;
     }
 
     let config: ToggleMutationConfig;
@@ -231,8 +245,13 @@ describe("favorite-tracks.query", () => {
       expect(updater(null)).toEqual([]);
     });
 
-    it("onError РѕС‚РєР°С‚С‹РІР°РµС‚ РѕРїС‚РёРјРёСЃС‚РёС‡РЅРѕРµ РёР·РјРµРЅРµРЅРёРµ", () => {
-      config.onError(new Error("network"), { id: "t1", favorite: true });
+    it("onError откатывает оптимистичное изменение", () => {
+      const context = { session: auth.session, username: "alice" };
+      config.onError(
+        new Error("network"),
+        { id: "t1", favorite: true },
+        context,
+      );
 
       expect(queryClient.setQueryData).toHaveBeenCalledTimes(1);
       const [, updater] = queryClient.setQueryData.mock.calls[0];
@@ -240,16 +259,59 @@ describe("favorite-tracks.query", () => {
       expect(updater(["t1", "t2"])).toEqual(["t2"]);
     });
 
-    it("onSettled РёРЅРІР°Р»РёРґРёСЂСѓРµС‚ РёР·Р±СЂР°РЅРЅРѕРµ Рё СЃРїРёСЃРѕРє В«РјРѕРёС… С‚СЂРµРєРѕРІВ»", async () => {
-      await config.onSettled();
+    it("onError не трогает кеш другого пользователя после смены сессии", () => {
+      const context = { session: auth.session, username: "alice" };
+      auth.session = { username: "bob" };
+
+      config.onError(
+        new Error("network"),
+        { id: "t1", favorite: true },
+        context,
+      );
+
+      expect(queryClient.setQueryData).not.toHaveBeenCalled();
+    });
+
+    it("onMutate не пишет оптимистичное изменение, если сессия сменилась во время cancelQueries", async () => {
+      queryClient.cancelQueries.mockImplementationOnce(async () => {
+        auth.session = { username: "bob" };
+      });
+
+      await config.onMutate({ id: "t1", favorite: true });
+
+      expect(queryClient.setQueryData).not.toHaveBeenCalled();
+    });
+
+    it("onSettled инвалидирует избранное и список «моих треков» текущего пользователя", async () => {
+      const context = { session: auth.session, username: "alice" };
+      await config.onSettled(
+        undefined,
+        null,
+        { id: "t1", favorite: true },
+        context,
+      );
 
       expect(queryClient.invalidateQueries).toHaveBeenCalledTimes(2);
       expect(queryClient.invalidateQueries).toHaveBeenNthCalledWith(1, {
         queryKey: ["tracks", "favorites", "alice"],
       });
       expect(queryClient.invalidateQueries).toHaveBeenNthCalledWith(2, {
-        queryKey: ["tracks", "my"],
+        queryKey: ["tracks", "my", "alice"],
       });
+    });
+
+    it("onSettled не инвалидирует кеш после смены сессии", async () => {
+      const context = { session: auth.session, username: "alice" };
+      auth.session = { username: "bob" };
+
+      await config.onSettled(
+        undefined,
+        null,
+        { id: "t1", favorite: true },
+        context,
+      );
+
+      expect(queryClient.invalidateQueries).not.toHaveBeenCalled();
     });
   });
 

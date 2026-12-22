@@ -69,27 +69,43 @@ export function useToggleTrackFavoriteMutation() {
       return { id, favorite: false };
     },
     onMutate: async ({ id, favorite }) => {
-      const username = useAuthStore.getState().session?.username ?? "";
+      const session = useAuthStore.getState().session;
+      const username = session?.username ?? "";
+      if (!username) return { session, username };
       const queryKey = favoritesQueryKey(username);
       await queryClient.cancelQueries({ queryKey });
+      if (useAuthStore.getState().session !== session) {
+        return { session, username };
+      }
       queryClient.setQueryData<string[] | null>(queryKey, (old) =>
         patchFavoriteIds(old, id, favorite),
       );
+      return { session, username };
     },
-    onError: (_error, { id, favorite }) => {
-      const username = useAuthStore.getState().session?.username ?? "";
+    onError: (_error, { id, favorite }, context) => {
+      if (
+        !context?.username ||
+        useAuthStore.getState().session !== context.session
+      ) {
+        return;
+      }
       queryClient.setQueryData<string[] | null>(
-        favoritesQueryKey(username),
+        favoritesQueryKey(context.username),
         (old) => patchFavoriteIds(old, id, !favorite),
       );
     },
-    onSettled: async () => {
-      const username = useAuthStore.getState().session?.username ?? "";
+    onSettled: async (_data, _error, _variables, context) => {
+      if (
+        !context?.username ||
+        useAuthStore.getState().session !== context.session
+      ) {
+        return;
+      }
       await queryClient.invalidateQueries({
-        queryKey: favoritesQueryKey(username),
+        queryKey: favoritesQueryKey(context.username),
       });
       await queryClient.invalidateQueries({
-        queryKey: ["tracks", "my"],
+        queryKey: ["tracks", "my", context.username],
       });
     },
   });
