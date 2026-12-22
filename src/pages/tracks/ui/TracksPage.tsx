@@ -107,6 +107,7 @@ export function TracksPage() {
         : [];
     return {
       rows: [...canonical, ...potentialTail],
+      queueTracks: canonical,
       placeholderIds: new Set(
         isPlaceholderData
           ? canonical.map((track) => track.id)
@@ -125,8 +126,8 @@ export function TracksPage() {
 
   useEffect(() => {
     if (isPending) return;
-    setQueue(tracksWithFavorites.rows.map(toPlayerBarTrack));
-  }, [isPending, setQueue, tracksWithFavorites.rows]);
+    setQueue(tracksWithFavorites.queueTracks.map(toPlayerBarTrack));
+  }, [isPending, setQueue, tracksWithFavorites.queueTracks]);
 
   const tryFetchNext = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) {

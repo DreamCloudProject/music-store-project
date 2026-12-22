@@ -510,6 +510,10 @@ describe("TracksPage", () => {
       "data-placeholder-ids",
       JSON.stringify(["track-c"]),
     );
+    expect(mocks.playbackState.setQueue).toHaveBeenLastCalledWith([
+      { ...trackA, favorite: true },
+      trackB,
+    ]);
   });
 
   it("в режиме placeholderData считает placeholderIds по каноническим трекам", () => {

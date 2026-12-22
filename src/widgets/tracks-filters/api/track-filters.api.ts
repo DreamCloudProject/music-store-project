@@ -148,19 +148,11 @@ async function fetchGenreFilterPage(
   offset: number,
   limit: number,
 ): Promise<FilterOptionsPageResponse> {
-  const page = limit > 0 ? Math.floor(offset / limit) + 1 : 1;
   const response = await postBean({
     beanId: "searchManagerServiceImpl",
     scope: "PROTOTYPE",
     functionName: "listFilterValues",
-    args: [
-      {
-        "0": "genre",
-        offset,
-        limit,
-        page,
-      },
-    ],
+    args: [{ "0": "genre" }],
   });
   if (!response.ok) {
     const text = await response.text();

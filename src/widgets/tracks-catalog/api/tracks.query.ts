@@ -29,7 +29,7 @@ interface TrackIndexes {
 export function isCatalogTracksParams(params: unknown) {
   return (
     z
-      .object({
+      .strictObject({
         search: z.string(),
         artists: z.array(z.string()),
         genres: z.array(z.string()),
@@ -41,7 +41,7 @@ export function isCatalogTracksParams(params: unknown) {
           !search.trim() &&
           artists.length === 0 &&
           genres.length === 0 &&
-          year == null &&
+          !year?.trim() &&
           playlistSkuIds == null,
       )
       .safeParse(params).data === true
@@ -49,13 +49,13 @@ export function isCatalogTracksParams(params: unknown) {
 }
 
 function catalogPages(queryClient: QueryClient) {
-  for (const [key, data] of queryClient.getQueriesData<
-    InfiniteData<TracksPageResponse, number>
-  >({ queryKey: ["tracks", "list"] })) {
-    if (!isCatalogTracksParams(key[2]) || data == null) continue;
-    return data.pages;
-  }
-  return [];
+  return queryClient
+    .getQueriesData<InfiniteData<TracksPageResponse, number>>({
+      queryKey: ["tracks", "list"],
+    })
+    .flatMap(([key, data]) =>
+      isCatalogTracksParams(key[2]) && data != null ? data.pages : [],
+    );
 }
 
 function parkFilterOptionFromTrack(
@@ -478,11 +478,13 @@ export function missingTracksQueryOptions(
       );
       if (!missing.length) return [] as CmsSellerSkuItem[];
       const page = await fetchTracksByIds(missing);
+      const requested = new Set(missing);
+      const items = page.items.filter((item) => requested.has(item.id));
       // После logout кеш очищается: прерванный запрос не должен писать в него.
       if (!signal.aborted) {
-        for (const item of page.items) rememberTrack(queryClient, item);
+        for (const item of items) rememberTrack(queryClient, item);
       }
-      return page.items;
+      return items;
     },
   });
 }
@@ -496,7 +498,13 @@ export function prefetchTracksList(
   params: TracksUiParams,
 ) {
   if (queryClient.getQueryData(["tracks", "list", params]) != null) return;
-  if (queryClient.isFetching({ queryKey: ["tracks", "list"] }) > 0) return;
+  if (
+    queryClient.isFetching({
+      queryKey: ["tracks", "list", params],
+      exact: true,
+    }) > 0
+  )
+    return;
   const catalog = isCatalogTracksParams(params);
   return queryClient.prefetchInfiniteQuery({
     queryKey: ["tracks", "list", params],

@@ -89,6 +89,17 @@ describe("isCatalogTracksParams", () => {
         playlistSkuIds: undefined,
       }),
     ).toBe(true);
+    expect(
+      isCatalogTracksParams({ search: "", artists: [], genres: [], year: "" }),
+    ).toBe(true);
+    expect(
+      isCatalogTracksParams({
+        search: "",
+        artists: [],
+        genres: [],
+        year: "   ",
+      }),
+    ).toBe(true);
   });
 
   it("возвращает false, когда задан любой фильтр каталога", async () => {
@@ -111,6 +122,19 @@ describe("isCatalogTracksParams", () => {
     );
     // Пустой массив — это тоже «заданный» плейлист (без треков), а не каталог.
     expect(isCatalogTracksParams({ ...base, playlistSkuIds: [] })).toBe(false);
+  });
+
+  it("возвращает false при лишних ключах параметров", async () => {
+    const { isCatalogTracksParams } = await loadQuery();
+
+    expect(
+      isCatalogTracksParams({
+        search: "",
+        artists: [],
+        genres: [],
+        extra: true,
+      }),
+    ).toBe(false);
   });
 
   it("считает search только из пробелов пустым (текущее поведение)", async () => {
@@ -221,6 +245,27 @@ describe("rememberTrack", () => {
       byArtist: { "artist-1": ["seller-1"] },
       byGenre: { rock: ["seller-1"] },
     });
+  });
+
+  it("не добавляет id в potential, если трек есть в другом каталожном кеше", async () => {
+    const { rememberTrack } = await loadQuery();
+    const item = makeTrack();
+    const spacedCatalogParams: TracksUiParams = {
+      ...catalogParams,
+      search: "   ",
+    };
+    queryClient.setQueryData<InfiniteData<TracksPageResponse, number>>(
+      ["tracks", "list", catalogParams],
+      { pages: [pageOf([])], pageParams: [0] },
+    );
+    queryClient.setQueryData<InfiniteData<TracksPageResponse, number>>(
+      ["tracks", "list", spacedCatalogParams],
+      { pages: [pageOf([item])], pageParams: [0] },
+    );
+
+    rememberTrack(queryClient, item);
+
+    expect(queryClient.getQueryData(["tracks", "potential"])).toBeUndefined();
   });
 
   it("не индексирует пустые sku, artist и genre", async () => {
@@ -366,7 +411,11 @@ describe("missingTracksQueryOptions", () => {
       makeTrack({ id: "t-1" }),
     );
     const fetched = makeTrack({ id: "t-2", embeddedSku: { id: "sku-2" } });
-    apiMocks.fetchTracksByIds.mockResolvedValue(pageOf([fetched]));
+    const extra = makeTrack({
+      id: "t-extra",
+      embeddedSku: { id: "sku-extra" },
+    });
+    apiMocks.fetchTracksByIds.mockResolvedValue(pageOf([fetched, extra]));
     const options = missingTracksQueryOptions(
       queryClient,
       ["t-1", "t-2", "t-2"],
@@ -380,6 +429,9 @@ describe("missingTracksQueryOptions", () => {
     expect(result).toEqual([fetched]);
     expect(apiMocks.fetchTracksByIds).toHaveBeenCalledExactlyOnceWith(["t-2"]);
     expect(queryClient.getQueryData(["tracks", "byId", "t-2"])).toBe(fetched);
+    expect(
+      queryClient.getQueryData(["tracks", "byId", "t-extra"]),
+    ).toBeUndefined();
     expect(queryClient.getQueryData(["tracks", "indexes"])).toMatchObject({
       bySku: { "sku-2": "t-2" },
     });
@@ -416,10 +468,10 @@ describe("prefetchTracksList", () => {
     expect(apiMocks.fetchTracksPage).not.toHaveBeenCalled();
   });
 
-  it("не запускает второй prefetch, пока список уже загружается", async () => {
+  it("не блокирует prefetch каталога загрузкой другого списка", async () => {
     const { prefetchTracksList } = await loadQuery();
     const pendingParams: TracksUiParams = { ...catalogParams, search: "one" };
-    // Висящий запрос по тому же префиксу ["tracks", "list"].
+    // Висящий запрос другого ключа по тому же префиксу ["tracks", "list"].
     void queryClient.prefetchInfiniteQuery({
       queryKey: ["tracks", "list", pendingParams],
       initialPageParam: 0,
@@ -429,14 +481,34 @@ describe("prefetchTracksList", () => {
     expect(
       queryClient.isFetching({ queryKey: ["tracks", "list"] }),
     ).toBeGreaterThan(0);
+    const item = makeTrack();
+    apiMocks.fetchTracksPage.mockResolvedValue(pageOf([item]));
 
-    const result = await prefetchTracksList(queryClient, {
-      ...catalogParams,
-      search: "two",
-    });
+    await prefetchTracksList(queryClient, catalogParams);
+
+    expect(apiMocks.fetchTracksPage).toHaveBeenCalledTimes(1);
+    expect(queryClient.getQueryData(["tracks", "list", catalogParams])).toEqual(
+      { pages: [pageOf([item])], pageParams: [0] },
+    );
+  });
+
+  it("не запускает второй prefetch того же ключа, пока он загружается", async () => {
+    const { prefetchTracksList } = await loadQuery();
+    let resolve!: (page: TracksPageResponse) => void;
+    apiMocks.fetchTracksPage.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    const pending = prefetchTracksList(queryClient, catalogParams);
+    await Promise.resolve();
+
+    const result = await prefetchTracksList(queryClient, catalogParams);
 
     expect(result).toBeUndefined();
-    expect(apiMocks.fetchTracksPage).not.toHaveBeenCalled();
+    expect(apiMocks.fetchTracksPage).toHaveBeenCalledTimes(1);
+    resolve(pageOf([]));
+    await pending;
   });
 
   it("загружает первую страницу и кладёт её в кеш списка", async () => {

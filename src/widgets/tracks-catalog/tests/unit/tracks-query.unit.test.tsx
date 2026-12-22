@@ -84,7 +84,7 @@ it("отмена при очистке кеша не дописывает byId �
   expect(client.getQueryData(["tracks", "byId", "seller"])).toBeUndefined();
 });
 
-it("prefetch использует ключ списка, не повторяется при попадании и не конкурирует с другим list", async () => {
+it("prefetch использует ключ списка, не повторяется при попадании и не блокирует другие list", async () => {
   vi.mocked(fetchTracksPage).mockResolvedValue({
     items: [track],
     nextOffset: null,
@@ -96,17 +96,24 @@ it("prefetch использует ключ списка, не повторяет
   });
   await prefetchTracksList(client, home);
   expect(fetchTracksPage).toHaveBeenCalledTimes(1);
-  let resolve!: (page: TracksPageResponse) => void;
-  vi.mocked(fetchTracksPage).mockReturnValue(
-    new Promise((done) => {
-      resolve = done;
-    }),
-  );
-  const pending = prefetchTracksList(client, { ...home, search: "one" });
-  await prefetchTracksList(client, { ...home, search: "two" });
+
+  let resolveOne!: (page: TracksPageResponse) => void;
+  vi.mocked(fetchTracksPage).mockImplementation((input) => {
+    if (input.search === "one") {
+      return new Promise((done) => {
+        resolveOne = done;
+      });
+    }
+    return Promise.resolve({ items: [], nextOffset: null });
+  });
+  const pendingOne = prefetchTracksList(client, { ...home, search: "one" });
+  await Promise.resolve();
+  await prefetchTracksList(client, { ...home, search: "one" });
   expect(fetchTracksPage).toHaveBeenCalledTimes(2);
-  resolve({ items: [], nextOffset: null });
-  await pending;
+  await prefetchTracksList(client, { ...home, search: "two" });
+  expect(fetchTracksPage).toHaveBeenCalledTimes(3);
+  resolveOne({ items: [], nextOffset: null });
+  await pendingOne;
 });
 
 it("восстанавливает отсутствующий bySku даже если id уже присутствует в byArtist", async () => {

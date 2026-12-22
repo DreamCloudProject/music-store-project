@@ -96,7 +96,7 @@ describe("track-filters.api", () => {
     ).rejects.toThrow("Bad");
   });
 
-  it("fetchTrackFilterPage (genres) сортирует по ru, режет страницу и вычисляет nextOffset", async () => {
+  it("fetchTrackFilterPage (genres) запрашивает весь справочник, сортирует по ru и режет глобальную страницу", async () => {
     mockedApiFetch.mockResolvedValue(
       jsonResponse({
         result: [
@@ -114,19 +114,32 @@ describe("track-filters.api", () => {
             },
           },
           { id: "g3", value: { id: "jazz" } },
+          {
+            id: "g5",
+            value: {
+              translations: [{ text: "Блюз", lang: { isoCode: "ru" } }],
+            },
+          },
           { id: "g4" },
         ],
       }),
     );
 
+    const sortedLabels = ["Рок", "Ambient", "jazz", "Блюз"].sort((a, b) =>
+      a.localeCompare(b, "ru"),
+    );
     const res = await fetchTrackFilterPage({
       kind: "genres",
-      offset: 0,
+      offset: 1,
       limit: 2,
     });
-    expect(res.items).toHaveLength(2);
-    expect(res.nextOffset).toBe(2);
-    expect(res.items.map((o) => o.label)).toEqual(["Рок", "Ambient"]);
+
+    expect(res.items.map((o) => o.label)).toEqual(sortedLabels.slice(1, 3));
+    expect(res.nextOffset).toBe(3);
+    const requestBody = JSON.parse(
+      String(mockedApiFetch.mock.calls[0]?.[1]?.body),
+    ) as { args: unknown[] };
+    expect(requestBody.args).toEqual([{ "0": "genre" }]);
   });
 
   it("fetchTrackFilterPage (genres) обрабатывает пустой/ошибочный ответ и известное total", async () => {
