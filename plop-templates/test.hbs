@@ -1,0 +1,48 @@
+import { createRef } from "react";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { {{pascalCase name}} } from "../../ui/{{kebabCase name}}";
+
+describe("{{pascalCase name}}", () => {
+  it("передаёт ref, data-slot и className на корневой элемент", () => {
+    const ref = createRef<HTMLDivElement>();
+
+    render(
+      <{{pascalCase name}} ref={ref} className="custom-{{kebabCase name}}">
+        Контент
+      </{{pascalCase name}}>,
+    );
+
+    const element = screen.getByText("Контент");
+
+    expect(ref.current).toBe(element);
+    expect(element).toHaveAttribute("data-slot", "{{kebabCase name}}");
+    expect(element).toHaveClass("custom-{{kebabCase name}}");
+  });
+
+  it("применяет классы CVA-вариантов", () => {
+    render(
+      <>
+        <{{pascalCase name}} variant="secondary">Secondary</{{pascalCase name}}>
+        <{{pascalCase name}} variant="outline">Outline</{{pascalCase name}}>
+      </>,
+    );
+
+    expect(screen.getByText("Secondary")).toHaveClass("bg-secondary");
+    expect(screen.getByText("Outline")).toHaveClass("border-input");
+  });
+
+  it("поддерживает полиморфный рендер через asChild", () => {
+    render(
+      <{{pascalCase name}} asChild>
+        <a href="#details">Подробнее</a>
+      </{{pascalCase name}}>,
+    );
+
+    const link = screen.getByRole("link", { name: "Подробнее" });
+
+    expect(link).toHaveAttribute("data-slot", "{{kebabCase name}}");
+    expect(link.tagName).toBe("A");
+  });
+});

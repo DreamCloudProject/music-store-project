@@ -14,8 +14,59 @@ import { useAuthStore } from "@/features/auth";
 import { NotFoundPage } from "@/pages/not-found";
 import { SignInPage } from "@/pages/sign-in";
 import { SignUpPage } from "@/pages/sign-up";
+import { TracksPage } from "@/pages/tracks";
 import { VerifyCodePage } from "@/pages/verify-code";
 import { normalizeString } from "@/shared/lib";
+
+import { StudioLayout } from "./layouts/studio-layout";
+import { FavoriteProjectionGate } from "./projection/FavoriteProjectionGate";
+import { PlaylistProjectionGate } from "./projection/PlaylistProjectionGate";
+
+function validateTracksSearch(raw: unknown) {
+  return z
+    .object({
+      ...((queryString) => ({
+        ...{
+          search: queryString.optional().default(""),
+          year: queryString
+            .optional()
+            .default("")
+            .transform((s) => s.trim() || undefined),
+        },
+        ...((multiSelect) => ({
+          artists: multiSelect.optional().default([]),
+          genres: multiSelect.optional().default([]),
+        }))(
+          queryString.transform((s) =>
+            [
+              ...new Set(
+                s
+                  .split(",")
+                  .map((p) => p.trim())
+                  .filter(Boolean),
+              ),
+            ].sort(),
+          ),
+        ),
+      }))(
+        z.union([
+          z.undefined().transform(() => ""),
+          z.null().transform(() => ""),
+          z.string(),
+          z.array(z.unknown()).transform((arr) =>
+            arr
+              .map((item) => z.string().safeParse(item))
+              .filter((r) => r.success)
+              .map((r) => r.data)
+              .join(","),
+          ),
+          z.unknown().transform(() => ""),
+        ]),
+      ),
+    })
+    .strip()
+    .parse(raw);
+}
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -61,58 +112,56 @@ const verifyCodeRoute = createRoute({
   component: VerifyCodePage,
 });
 
-const indexRoute = createRoute({
+const studioRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/",
+  id: "_studio",
   beforeLoad: () => {
-    const session = useAuthStore.getState().session;
-    if (!session) throw redirect({ to: "/sign-in" });
+    if (!useAuthStore.getState().session) throw redirect({ to: "/sign-in" });
   },
+  component: StudioLayout,
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => studioRoute,
+  path: "/",
+  validateSearch: validateTracksSearch,
+  component: TracksPage,
+});
+
+const playlistRoute = createRoute({
+  getParentRoute: () => studioRoute,
+  path: "/playlist/$playlistId",
+  validateSearch: validateTracksSearch,
+  component: PlaylistProjectionGate,
+});
+
+const myTracksRoute = createRoute({
+  getParentRoute: () => studioRoute,
+  path: "/my-tracks",
   validateSearch: (raw) =>
     z
       .object({
-        ...((queryString) => ({
-          ...{
-            search: queryString.optional().default(""),
-            year: queryString
-              .optional()
-              .default("")
-              .transform((s) => s.trim() || undefined),
-          },
-          ...((multiSelect) => ({
-            artists: multiSelect.optional().default([]),
-            genres: multiSelect.optional().default([]),
-          }))(
-            queryString.transform((s) =>
-              [
-                ...new Set(
-                  s
-                    .split(",")
-                    .map((p) => p.trim())
-                    .filter(Boolean),
-                ),
-              ].sort(),
-            ),
-          ),
-        }))(
-          z.union([
+        search: z
+          .union([
             z.undefined().transform(() => ""),
             z.null().transform(() => ""),
             z.string(),
-            z.array(z.unknown()).transform((arr) =>
-              arr
-                .map((item) => z.string().safeParse(item))
-                .filter((r) => r.success)
-                .map((r) => r.data)
-                .join(","),
-            ),
-            z.unknown().transform(() => ""),
-          ]),
-        ),
+          ])
+          .optional()
+          .default(""),
       })
       .strip()
       .parse(raw),
-  component: lazyRouteComponent(() => import("./App")),
+  component: FavoriteProjectionGate,
+});
+
+const queryCacheRoute = createRoute({
+  getParentRoute: () => studioRoute,
+  path: "/query-cache",
+  component: lazyRouteComponent(
+    () => import("@/pages/query-cache"),
+    "QueryCachePage",
+  ),
 });
 
 export const router = createRouter({
@@ -122,7 +171,12 @@ export const router = createRouter({
     signInRoute,
     signUpRoute,
     verifyCodeRoute,
-    indexRoute,
+    studioRoute.addChildren([
+      indexRoute,
+      playlistRoute,
+      myTracksRoute,
+      queryCacheRoute,
+    ]),
   ]),
   parseSearch: parseSearchWith(JSON.parse),
   stringifySearch: (search) =>
@@ -169,6 +223,7 @@ export const router = createRouter({
     ),
 });
 
+/** Сброс сессии (logout / apiFetch) → beforeLoad защищённых маршрутов уводит на /sign-in. */
 useAuthStore.subscribe((state, prev) => {
   if (state.session === prev.session) return;
   void router.invalidate();

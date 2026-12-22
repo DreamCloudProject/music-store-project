@@ -1,0 +1,71 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as SearchFieldStories from "./SearchField.stories";
+
+<Meta of={SearchFieldStories} name="Рекомендации" />
+
+# SearchField: рекомендации
+
+`SearchField` из `src/shared/ui/search-field.tsx` — готовое поле поиска: `InputGroup` с `InputGroupInput` (`type="search"`, `name="search"`) и иконкой-кнопкой отправки (`type="submit"`, доступное имя «Искать»). Все нативные атрибуты `<input>` пробрасываются, а `className`, `wrapperClassName` и `iconButtonProps` настраивают поле, обёртку и кнопку по отдельности.
+
+<Canvas of={SearchFieldStories.Playground} />
+<Controls of={SearchFieldStories.Playground} />
+
+## Когда использовать
+
+- Поиск по каталогу, плейлистам или «Моим трекам», когда есть форма и обработчик `onSubmit`.
+- Когда нужен единый вид поля с иконкой и кнопкой в шапке (как в `HeaderSearch`).
+- Когда поиск отправляется по Enter или по кнопке: `SearchField` не отправляет запросы сам, это делает внешняя форма.
+
+## Не использовать
+
+- Как обычное поле ввода: для форм и диалогов берите `Input` из `@/shared/ui/input`.
+- Вне формы, если нужна работа кнопки: у кнопки нет `onClick`, её `type` по умолчанию `submit`, поэтому без `<form>` клик ничего не делает.
+- Для фильтрации «на лету» без отправки: подойдёт `Input` с собственным `onChange`/debounce, иначе кнопка-иконка вводит в заблуждение.
+- Не задавайте `type` не-search без причины: роль `searchbox` и поведение поиска связаны с `type="search"`.
+
+## Доступность
+
+- Доступное имя по умолчанию — `aria-label="Поиск по трекам"`; при другом контексте передайте свой `aria-label`. Видимой подписи у компонента нет, поэтому `aria-label` обязателен по смыслу.
+- Кнопка-иконка имеет собственное имя «Искать» и не должна получать `aria-label`, дублирующий поле.
+- Форму-обёртку помечайте `role="search"`, чтобы получился landmark (так сделано в `HeaderSearch`).
+- Если на странице несколько поисковых областей, различайте их названия.
+
+## Практические рекомендации
+
+- Значение контролируемое: `value` + нативный `onChange` (не `onValueChange`). Без `onChange` поле заблокируется.
+- `placeholder` по умолчанию `"Поиск"`, `name` — `"search"`, но оба переопределяются через props, так как они пробрасываются в `InputGroupInput`.
+- `className` уходит на сам `<input>`, `wrapperClassName` — на `InputGroup`, `iconButtonProps` — на кнопку (включая `type` и `aria-label`).
+- Иконка меняет цвет по `value` и `:focus-within`; если нужен другой вид, переопределяйте классы, а не структуру.
+- Очистка поля — средствами браузера (`type="search"`) или внешним состоянием; отдельного `onClear` у компонента нет.
+
+```tsx
+import { useState } from "react";
+import { SearchField } from "@/shared/ui/search-field";
+
+export function TrackSearch() {
+  const [query, setQuery] = useState("");
+
+  return (
+    <form
+      role="search"
+      onSubmit={(event) => {
+        event.preventDefault();
+        // отправить query в навигацию или запрос
+      }}
+    >
+      <SearchField
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        aria-label="Поиск по трекам"
+        iconButtonProps={{ type: "submit", "aria-label": "Искать" }}
+      />
+    </form>
+  );
+}
+```
+
+## Вторичная story
+
+Переопределение обёртки, поля и кнопки:
+
+<Canvas of={SearchFieldStories.WithOverrides} />

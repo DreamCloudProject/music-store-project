@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, mergeConfig } from "vitest/config";
 
 import vitestSharedConfig from "./vitest.shared";
@@ -18,7 +19,7 @@ export default mergeConfig(
           extends: true,
           test: {
             name: "unit",
-            setupFiles: ["./src/shared/tests/setup.ts"],
+            setupFiles: ["./src/app/tests/setup.ts"],
             include: [
               "src/**/*.test.ts",
               "src/**/*.test.tsx",
@@ -32,6 +33,7 @@ export default mergeConfig(
         {
           extends: true,
           plugins: [
+            tailwindcss(),
             storybookTest({
               configDir: path.join(dirname, ".storybook"),
               storybookScript: "npm run storybook -- --no-open",

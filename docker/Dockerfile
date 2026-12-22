@@ -6,7 +6,7 @@ WORKDIR /app
 
 # Как в pages.yml: зависимости строго по lockfile. .nvmrc — при смене версии ноды пересоберётся слой
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --legacy-peer-deps
 
 COPY . .
 

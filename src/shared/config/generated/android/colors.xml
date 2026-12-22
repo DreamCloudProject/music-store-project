@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+
+<resources>
+  <color name="core_color_white">#ffffffff</color>
+  <color name="core_color_black">#ff000000</color>
+  <color name="core_color_black_alpha50">#80000000</color>
+  <color name="core_color_neutral_50">#fff6f5f3</color>
+  <color name="core_color_neutral_100">#fff4f5f6</color>
+  <color name="core_color_neutral_150">#ffe8e8e8</color>
+  <color name="core_color_neutral_200">#ffe8e7e5</color>
+  <color name="core_color_neutral_300">#ffd9d9d9</color>
+  <color name="core_color_neutral_350">#ffd0cece</color>
+  <color name="core_color_neutral_400">#ffcfcfcf</color>
+  <color name="core_color_neutral_450">#ffb0b0b0</color>
+  <color name="core_color_neutral_500">#ffacacac</color>
+  <color name="core_color_neutral_600">#ff797979</color>
+  <color name="core_color_neutral_650">#ff6b7280</color>
+  <color name="core_color_neutral_700">#ff696969</color>
+  <color name="core_color_neutral_750">#ff4e4e4e</color>
+  <color name="core_color_neutral_800">#ff4b4949</color>
+  <color name="core_color_neutral_850">#ff313131</color>
+  <color name="core_color_neutral_900">#ff1a1a1a</color>
+  <color name="core_color_neutral_950">#ff181818</color>
+  <color name="core_color_purple_200">#ffd9b6ff</color>
+  <color name="core_color_purple_400">#ffb672ff</color>
+  <color name="core_color_purple_500">#ffad61ff</color>
+  <color name="core_color_purple_800">#ff3f007d</color>
+  <color name="core_color_purple_900">#ff271a58</color>
+</resources>

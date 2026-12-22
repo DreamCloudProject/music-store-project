@@ -1,0 +1,22 @@
+{
+  "$type": "color",
+  "appBg": { "$value": "{core.color.white}" },
+  "sidebarBg": { "$value": "{core.color.neutral.50}" },
+  "fg": { "$value": "{core.color.neutral.950}" },
+  "fgMuted": { "$value": "{core.color.neutral.750}" },
+  "borderStrong": { "$value": "{core.color.neutral.950}" },
+  "borderMuted": { "$value": "{core.color.neutral.750}" },
+  "surfaceElevated": { "$value": "{core.color.white}" },
+  "surfaceMuted": { "$value": "{core.color.neutral.100}" },
+  "accentHover": {
+    "$description": "Брендовый акцент для рамок и подсветки. Как цвет ТЕКСТА на светлых поверхностях не применяется: не проходит WCAG 1.4.3 (контраст 1.59:1 на cover-bg). Текст hover/highlight в светлой теме берёт --fg.",
+    "$value": "{core.color.purple.200}"
+  },
+  "accentActive": { "$value": "{core.color.purple.500}" },
+  "accentSelected": {
+    "$description": "Брендовый акцент выбора для рамок и подчёркивания. Как цвет ТЕКСТА на светлых поверхностях не применяется: контраст 2.81:1 на cover-bg ниже 4.5:1. Текст выбранных пунктов в светлой теме берёт --fg + видимый индикатор.",
+    "$value": "{core.color.purple.400}"
+  },
+  "badge": { "$value": "{core.color.purple.500}" },
+  "skeleton": { "$value": "{core.color.neutral.200}" }
+}

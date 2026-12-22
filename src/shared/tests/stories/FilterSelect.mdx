@@ -1,0 +1,107 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as FilterSelectStories from "./FilterSelect.stories";
+
+<Meta of={FilterSelectStories} name="Рекомендации" />
+
+# FilterSelect: рекомендации
+
+`FilterSelect` из `src/shared/ui/filter-select.tsx` — кнопка-триггер с выпадающим Radix-меню: мультивыбор на `DropdownMenuCheckboxItem` или одиночный выбор на `DropdownMenuRadioItem`. Список виртуализирован, поддерживает подгрузку, скелетоны и «устаревшие» значения-заглушки.
+
+<Canvas of={FilterSelectStories.Playground} />
+<Controls of={FilterSelectStories.Playground} />
+
+## Когда использовать
+
+- Фильтры каталога: жанры, исполнители, годы, где нужен набор значений или один вариант.
+- Списки с пагинацией: `hasNextPage` + `onEndReached` подгружают следующую страницу при прокрутке.
+- Горизонтальные ленты фильтров (`horizontal`) и фильтры внутри карусели (`preferDrag`).
+
+## Не использовать
+
+- Как обычный `select` в форме: это меню действий, а не нативный контрол, и значение не отправляется с формой.
+- Для выбора из 2–3 статичных вариантов без меню — хватит `Input`/сегментных кнопок.
+- Когда нужен отключённый контрол: отдельного `disabled` у `FilterSelect` нет, блокировка не предусмотрена контрактом.
+- Не рассчитывайте на закрытие меню после выбора: пункты вызывают `preventDefault` на `onSelect`, меню остаётся открытым.
+
+## Доступность
+
+- В мультивыборе имя триггера строится автоматически: `triggerLabel` + количество, например «жанру, 2 в наборе». Если передаёте свой `aria-label`, автоматический счётчик отключается — добавляйте количество в текст сами (так сделано в `TracksFiltersPanel`).
+- В одиночном режиме имя берётся из `aria-label`, а без него — из текста кнопки (`triggerLabel`). Для осмысленного имени передавайте `aria-label`.
+- Пункты сохраняют роли Radix (`menuitemcheckbox`/`menuitemradio`) и `aria-checked`; `showControls` скрывает только визуальный индикатор, не семантику.
+- Клавиатура: Enter/Space открывают меню, стрелки перемещают по пунктам, Esc закрывает. Компонент подавляет `onCloseAutoFocus`, поэтому автоматический возврат фокуса на триггер после закрытия не гарантируется — проверяйте сценарий, если он критичен.
+- `preferDrag` не ломает клавиатуру: триггер остаётся доступен с Tab, Enter/Space переключают меню, `aria-haspopup`/`aria-expanded` выставлены.
+
+## Контракты значений и `onValueChange`
+
+Тип — размеченное объединение, поэтому набор props зависит от `multiselect`:
+
+- `multiselect: true` требует `selected: string[]` и `onSelectedChange`. Пара `value`/`onValueChange` опциональна, но только вместе.
+- `multiselect: false` требует `onValueChange: (value: string) => void`; `value` опционален, пара `selected`/`onSelectedChange` — тоже.
+- В мультивыборе `onValueChange` получает **первый** элемент нормализованного набора (или `""`, если набор опустел), а полный набор — только `onSelectedChange`. Сначала вызывается `onSelectedChange`, затем `onValueChange`.
+- Если задан `value`, он принудительно становится первым элементом отображаемого набора, даже если его нет в `selected` (см. `MultiselectNormalized`).
+- Сброс в одиночном режиме делайте внешним состоянием: передайте `value={undefined}` или `""`. Radix RadioGroup не вызывает `onValueChange` повторно для уже выбранного значения, поэтому «клик по выбранному = снять выбор» не гарантируется.
+
+## Асинхронные состояния
+
+- `isPending` и `isFetchingNextPage` добавляют по 5 скелетонов в конец списка (одна группа, даже если оба флага истинны) и выставляют `aria-busy` на контейнер меню.
+- `onEndReached` вызывается только при `hasNextPage` и при `!isFetchingNextPage && !isPending`; дополнительно — когда открытый список не прокручивается.
+- `placeholderValues: ReadonlySet<string>` помечает значения как «устаревшие»: они показываются приглушённо через `StaleRefetchText`, но остаются выбираемыми. Это не `disabled`.
+- Загрузка не блокирует выбор и не показывает текстового статуса — если нужен текст, добавляйте его снаружи.
+- Не добавляйте скелетоны в `options`: для них есть флаги. `options` — только реальные значения.
+
+```tsx
+import { useState } from "react";
+import { FilterSelect } from "@/shared/ui/filter-select";
+
+const genreOptions = [
+  { value: "rock", label: "Рок" },
+  { value: "pop", label: "Поп" },
+];
+
+export function GenreFilter() {
+  const [genres, setGenres] = useState<string[]>([]);
+
+  return (
+    <FilterSelect
+      multiselect
+      options={genreOptions}
+      selected={genres}
+      onSelectedChange={setGenres}
+      triggerLabel="жанру"
+    />
+  );
+}
+```
+
+Одиночный режим: значение — одна строка, сброс — через внешнее состояние.
+
+```tsx
+import { useState } from "react";
+import { FilterSelect } from "@/shared/ui/filter-select";
+
+export function YearFilter() {
+  const [year, setYear] = useState<string | undefined>(undefined);
+
+  return (
+    <FilterSelect
+      multiselect={false}
+      value={year}
+      onValueChange={(next) => setYear(next === "" ? undefined : next)}
+      options={[
+        { value: "newer", label: "Более новые" },
+        { value: "older", label: "Более старые" },
+      ]}
+      triggerLabel="году выпуска"
+      aria-label="Выбрать порядок по году выпуска"
+      horizontal
+      showControls
+    />
+  );
+}
+```
+
+## Вторичная story
+
+Одиночный выбор и контракт колбэков:
+
+<Canvas of={FilterSelectStories.SingleSelectInteraction} />

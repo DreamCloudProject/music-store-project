@@ -1,0 +1,52 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as SliderStories from "./Slider.stories";
+
+<Meta of={SliderStories} name="Рекомендации" />
+
+# Slider: рекомендации
+
+Ползунок из `src/shared/ui/slider.tsx` — обёртка Radix Slider. Пробрасываются пропсы `SliderPrimitive.Root`: `value` и `defaultValue` (массив чисел), `min`, `max`, `step`, `orientation`, `disabled`, `onValueChange`, `name`. Сверху добавлены `trackClassName`, `rangeClassName` и `thumbClassName`. Ориентация по умолчанию — `horizontal`.
+
+<Canvas of={SliderStories.Playground} />
+<Controls of={SliderStories.Playground} />
+
+## Когда использовать
+
+- Для непрерывного или упорядоченного значения: громкость, скорость, уровень.
+- Когда важна относительная позиция, а не точный ввод.
+- Для вертикального варианта контейнер должен задавать высоту, как `h-64` в story `Vertical`.
+
+## Не использовать
+
+- Для точных чисел (цена, количество) — лучше `Input` с `type="number"`.
+- Для бинарного выбора — `Switch` или `Checkbox`.
+- Для диапазона «от и до»: компонент рендерит ровно один `Thumb`, поэтому `defaultValue={[25, 75]}` не создаст второй ползунок. Двухползункового режима у этого компонента нет.
+
+## Доступное имя
+
+`aria-label` или `aria-labelledby` обёртка передаёт и на `Root`, и на `Thumb`; story `Playground` проверяет имя «Громкость» и фокус. Если подпись видимая, связывайте её через `aria-labelledby`, а не через `htmlFor`: `Root` — это `div`, а не labelable-элемент.
+
+```tsx
+import { Slider } from "@/shared/ui/slider";
+
+<span id="volume-label">Громкость</span>
+<Slider
+  aria-labelledby="volume-label"
+  min={0}
+  max={100}
+  step={1}
+  defaultValue={[40]}
+/>
+```
+
+Отдельного API для форматирования или показа значения нет: `aria-valuenow` и клавиатуру (стрелки, `Home`, `End`) даёт Radix, а подпись со значением нужно выводить рядом самостоятельно.
+
+## Состояния и фокус
+
+- `disabled` блокирует изменение и гасит ползунок через `disabled:opacity-50`.
+- Встроенного состояния загрузки нет: если значение ещё неизвестно, покажите `Skeleton` и смонтируйте `Slider` после получения данных. `aria-busy` можно передать на окружающий регион, но на вид и поведение ползунка он не влияет.
+- Фокус виден на `Thumb` через `focus-visible:ring-1` с токеном `ring-ring`.
+- Для вертикального ползунка задайте высоту родителя: поперечный размер берётся из `--slider-cross-size` (36px по умолчанию).
+- `min`, `max` и `step` передаются в Radix без нормализации: следите, чтобы `min <= max`, а `step > 0`.
+
+<Canvas of={SliderStories.Vertical} />

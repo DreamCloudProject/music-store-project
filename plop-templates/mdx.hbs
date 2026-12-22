@@ -1,0 +1,57 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as {{pascalCase name}}Stories from "./{{pascalCase name}}.stories";
+
+<Meta of={{{jsxOf (pascalCase name) "Stories"}}} name="Рекомендации" />
+
+# {{pascalCase name}}: рекомендации
+
+`{{pascalCase name}}` из `src/shared/ui/{{kebabCase name}}.tsx` — базовый UI-примитив (`<div data-slot="{{kebabCase name}}">`) с вариантами `{{camelCase name}}Variants`: `default`, `secondary`, `outline`.
+
+<Canvas of={{{jsxOf (pascalCase name) "Stories.Playground"}}} />
+<Controls of={{{jsxOf (pascalCase name) "Stories.Playground"}}} />
+
+## Когда использовать
+
+- `default` — акцентное содержимое на стандартном фоне.
+- `secondary` — нейтральное второстепенное содержимое.
+- `outline` — содержимое на плотном фоне, где заливка мешает.
+
+## Не использовать
+
+- Не вкладывайте интерактивные элементы (`button`, `a`) внутрь без `asChild`: примитив не добавляет роль и обработчики.
+- Не используйте магические цвета и размеры: стилизация только через семантические токены Tailwind и `{{camelCase name}}Variants`.
+- Не оборачивайте блок на всю ширину страницы: примитив рассчитан на компактное содержимое.
+
+## Использование во внешних слоях
+
+Для потребителей из `features`, `widgets` и `pages` импорт выполняется по алиасу (в `src/shared/ui` нет barrel-файла):
+
+```tsx
+import { {{pascalCase name}} } from "@/shared/ui/{{kebabCase name}}";
+
+<{{pascalCase name}}>Содержимое</{{pascalCase name}}>
+<{{pascalCase name}} variant="secondary">Второстепенное</{{pascalCase name}}>
+```
+
+## Варианты
+
+| variant     | Назначение                    |
+| ----------- | ----------------------------- |
+| `default`   | акцентное содержимое          |
+| `secondary` | нейтральное второстепенное    |
+| `outline`   | контурный вариант без заливки |
+
+```tsx
+import { {{pascalCase name}} } from "@/shared/ui/{{kebabCase name}}";
+
+<{{pascalCase name}}>Default</{{pascalCase name}}>
+<{{pascalCase name}} variant="secondary">Secondary</{{pascalCase name}}>
+<{{pascalCase name}} variant="outline">Outline</{{pascalCase name}}>
+```
+
+## Доступность
+
+- Примитив не попадает в порядок фокуса — это ожидаемо для неинтерактивного контейнера.
+- Если содержимое без контекста, добавьте поясняющий текст рядом или `aria-label` на контейнер.
+
+<Canvas of={{{jsxOf (pascalCase name) "Stories.AllVariants"}}} />

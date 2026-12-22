@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fetchTracksPage } from "../../api/tracks.api";
+import { fetchTracksPage } from "@/widgets/tracks-catalog";
 
 describe("fetchTracksPage", () => {
   it("returns tracks from the mocked CMS bean API", async () => {
@@ -15,5 +15,9 @@ describe("fetchTracksPage", () => {
         id: expect.any(String),
       }),
     );
+    const genre = page.items[0]?.attributeValues?.find(
+      (av) => av.attributeId === "genre",
+    );
+    expect(genre?.mswTranslations?.some((row) => row.text.trim())).toBe(true);
   });
 });

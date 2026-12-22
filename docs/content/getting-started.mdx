@@ -1,0 +1,65 @@
+# Начало работы
+
+Этот раздел помогает собрать проект и начать работу с дизайн-системой. Он
+описывает локальный запуск, основные команды и границу между сайтом
+документации, Storybook и продуктовым приложением.
+
+## Требования
+
+- Node.js `24.x`;
+- npm `>=11`;
+- современный браузер для Storybook и Playwright.
+
+## Установка
+
+```bash
+npm ci --legacy-peer-deps
+```
+
+Флаг `--legacy-peer-deps` обязателен: `@xstate/react@3` пока не объявляет
+поддержку React 19.
+
+## Запуск приложения и документации
+
+```bash
+npm run dev
+npm run storybook
+npm run docs:install
+npm run docs:dev
+npm run docs:install:browser
+npm run docs:build
+npm run docs:preview
+npm run docs:test:smoke
+```
+
+| Команда                        | Результат                                               |
+| ------------------------------ | ------------------------------------------------------- |
+| `npm run dev`                  | Vite-приложение на `http://localhost:5173`              |
+| `npm run storybook`            | Интерактивные истории на `http://localhost:6006`        |
+| `npm run docs:install`         | Установка изолированных зависимостей сайта документации |
+| `npm run docs:dev`             | Сайт документации на `http://localhost:3000`            |
+| `npm run docs:build`           | Статический экспорт `docs/out` и индекс Pagefind        |
+| `npm run docs:preview`         | Просмотр собранного экспорта на `http://127.0.0.1:4173` |
+| `npm run docs:install:browser` | Chromium для smoke-тестов сайта                         |
+| `npm run docs:test:smoke`      | Маршруты, ссылки, поиск, тема и переходы из каталога    |
+| `npm run tokens:check`         | Проверка актуальности токенов                           |
+| `npm run ci`                   | Полный продуктовый quality gate                         |
+
+## Где искать ответ
+
+- [Принципы](/principles) — правила принятия решений;
+- [Архитектура](/architecture) — слои FSD и границы модулей;
+- [Токены](/foundations/tokens) — источник истины визуальных значений;
+- [Компоненты](/components) — индекс примитивов;
+- [Паттерны](/patterns) — готовые композиции;
+- Storybook — нормативный API конкретного примитива, Playground и рекомендации.
+
+## Проверка изменений
+
+Перед PR выполните `npm run ci`. Для документации отдельно доступны
+`npm run docs:check` и `npm run docs:build`. После сборки
+`npm run docs:test:smoke` проверяет именно `docs/out`, а не dev-сервер:
+маршруты, внутренние ссылки, поиск Pagefind, сохранение темы и переходы
+в Storybook. Визуальные изменения токенов должны проходить
+`npm run tokens:check`, иначе CI обнаружит рассинхронизацию сгенерированных
+артефактов.

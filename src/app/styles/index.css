@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 @plugin 'tailwindcss-animate';
 
@@ -8,10 +9,13 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+  --radius-auth: var(--auth-radius);
+  --radius-pill: var(--scrollbar-radius);
 
   --animate-collapsible-down: collapsible-down 0.3s ease-in;
   --animate-collapsible-up: collapsible-up 0.3s ease-out;
-  --animate-skeleton-shimmer: skeleton-shimmer 1.2s infinite;
+  --animate-skeleton-shimmer: skeleton-shimmer 1.8s infinite linear;
+  --animate-stale-refetch-text: stale-refetch-text 1.8s infinite linear;
 
   @keyframes collapsible-down {
     from {
@@ -37,6 +41,15 @@
     }
     to {
       transform: translateX(100%);
+    }
+  }
+
+  @keyframes stale-refetch-text {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: 0% 0;
     }
   }
 
@@ -111,6 +124,35 @@
   --color-volume-thumb-bg: var(--volume-thumb-bg);
   --color-volume-icon: var(--volume-icon);
   --color-icon-alt: var(--icon-alt);
+  --color-auth-control-border: var(--auth-control-border);
+  --color-auth-control-border-hover: var(--auth-control-border-hover);
+  --color-auth-control-border-focus: var(--auth-control-border-focus);
+  --color-auth-disabled-bg: var(--auth-disabled-bg);
+  --color-auth-disabled-fg: var(--auth-disabled-fg);
+  --color-auth-outline-bg: var(--auth-outline-bg);
+  --color-auth-outline-fg: var(--auth-outline-fg);
+  --color-auth-outline-hover-bg: var(--auth-outline-hover-bg);
+  --color-auth-outline-active-bg: var(--auth-outline-active-bg);
+}
+
+/* Глифы, не бокс: градиент клипится в текст. Цвета ставит StaleRefetchText. */
+@utility stale-refetch-text {
+  &[data-stale-refetch] {
+    background-image: linear-gradient(
+      90deg,
+      var(--stale-refetch-from) 0%,
+      var(--stale-refetch-from) 62%,
+      var(--stale-refetch-to) 75%,
+      var(--stale-refetch-from) 88%,
+      var(--stale-refetch-from) 100%
+    );
+    background-size: 200% 100%;
+    background-repeat: repeat-x;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: stale-refetch-text 1.8s infinite linear;
+  }
 }
 
 @layer base {
@@ -160,33 +202,20 @@
   body::-webkit-scrollbar-track {
     margin: 2px;
     background: var(--scrollbar-track);
-    border-radius: 10px;
+    border-radius: var(--scrollbar-radius);
   }
 
   html::-webkit-scrollbar-thumb,
   body::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
-    border-radius: 10px;
+    border-radius: var(--scrollbar-radius);
   }
 }
 
 @layer base {
   :root {
-    --app-bg: #ffffff;
-    --sidebar-bg: #f6f5f3;
-    --fg: #181818;
-    --fg-muted: #4e4e4e;
     --fg-subtle: rgb(24 24 24 / 0.55);
-    --border-strong: #181818;
-    --border-muted: #4e4e4e;
-    --surface-elevated: #ffffff;
-    --surface-muted: #f4f5f6;
     --control-active-bg: color-mix(in srgb, #ad61ff 16%, transparent);
-    --accent-hover: #d9b6ff;
-    --accent-active: #ad61ff;
-    --accent-selected: #b672ff;
-    --badge: #ad61ff;
-    --skeleton: #e8e7e5;
     --icon-muted: #acacac;
     --icon-hover: #4e4e4e;
     --row-border: rgb(24 24 24 / 0.1);
@@ -255,21 +284,8 @@
   }
 
   .dark {
-    --app-bg: #181818;
-    --sidebar-bg: #181818;
-    --fg: #ffffff;
-    --fg-muted: #4e4e4e;
     --fg-subtle: rgb(255 255 255 / 0.55);
-    --border-strong: #ffffff;
-    --border-muted: #4e4e4e;
-    --surface-elevated: #313131;
-    --surface-muted: #313131;
     --control-active-bg: transparent;
-    --accent-hover: #d9b6ff;
-    --accent-active: #ad61ff;
-    --accent-selected: #b672ff;
-    --badge: #ad61ff;
-    --skeleton: #313131;
     --icon-muted: #d9d9d9;
     --icon-hover: #acacac;
     --row-border: rgb(255 255 255 / 0.1);
@@ -463,5 +479,119 @@
 
   .track-fav-toggle[data-favorite="true"] .fav-icon__cross {
     opacity: 1;
+  }
+
+  .track-fav-toggle[data-pulse] .fav-icon__heart,
+  .track-fav-toggle[data-pulse] .fav-icon__cross {
+    transition: none;
+  }
+
+  .track-fav-toggle[data-pulse="add"] {
+    animation: fav-pulse-add 1.1s ease-in-out infinite;
+  }
+
+  .track-fav-toggle[data-pulse="add"] .fav-icon__cross {
+    animation: fav-pulse-cross-add 1.1s ease-in-out infinite;
+  }
+
+  .track-fav-toggle[data-pulse="remove"] {
+    animation: fav-pulse-remove 1.1s ease-in-out infinite;
+  }
+
+  .track-fav-toggle[data-pulse="remove"] .fav-icon__cross {
+    animation: fav-pulse-cross-remove 1.1s ease-in-out infinite;
+  }
+
+  @keyframes fav-pulse-add {
+    0%,
+    72% {
+      --fav-fill: var(--fav-on-fill);
+      --fav-stroke: var(--fav-on-stroke);
+      color: var(--fav-on-stroke);
+    }
+    80%,
+    96% {
+      --fav-fill: transparent;
+      --fav-stroke: var(--fav-idle-stroke);
+      color: var(--fav-idle-stroke);
+    }
+  }
+
+  @keyframes fav-pulse-remove {
+    0%,
+    72% {
+      --fav-fill: transparent;
+      --fav-stroke: var(--fav-idle-stroke);
+      color: var(--fav-idle-stroke);
+    }
+    80%,
+    96% {
+      --fav-fill: var(--fav-on-fill);
+      --fav-stroke: var(--fav-on-stroke);
+      color: var(--fav-on-stroke);
+    }
+  }
+
+  @keyframes fav-pulse-cross-add {
+    0%,
+    72% {
+      opacity: 1;
+    }
+    80%,
+    96% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fav-pulse-cross-remove {
+    0%,
+    72% {
+      opacity: 0;
+    }
+    80%,
+    96% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .track-fav-toggle[data-pulse],
+    .track-fav-toggle[data-pulse] .fav-icon__cross {
+      animation: none;
+    }
+  }
+
+  .tracks-table {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 100px;
+    grid-auto-rows: minmax(60px, auto);
+    column-gap: 16px;
+    row-gap: 12px;
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  .tracks-table-row {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 100px;
+    column-gap: 16px;
+    min-height: 60px;
+  }
+
+  .tracks-table thead,
+  .tracks-table tbody,
+  .tracks-table tr {
+    display: contents;
+  }
+
+  .tracks-table th,
+  .tracks-table td {
+    display: flex;
+    align-items: center;
+    border: none;
+    background: none;
+    padding: 0;
   }
 }

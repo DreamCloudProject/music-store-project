@@ -1,4 +1,4 @@
-﻿import * as React from "react";
+import * as React from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 
 import { cn } from "@/shared/lib";
@@ -11,13 +11,26 @@ import {
 import { FilterSelect } from "@/shared/ui/filter-select";
 
 import {
-  useArtistProductsQuery,
-  useTrackFiltersQuery,
+  usePotentialFilterOptionsQuery,
+  useTrackFilterOptionsQuery,
 } from "../api/track-filters.query";
+import type { FilterOption } from "../api/track-filters.types";
 
 export interface TracksFiltersPanelProps {
   label?: string;
   className?: string;
+}
+
+function mergeFilterOptions(
+  canonical: FilterOption[],
+  potential: FilterOption[],
+) {
+  const seen = new Set(canonical.map((option) => option.value));
+  const tail = potential.filter((option) => !seen.has(option.value));
+  return {
+    options: [...canonical, ...tail],
+    placeholderValues: new Set(tail.map((option) => option.value)),
+  };
 }
 
 function ArtistFilter({ preferDrag }: { preferDrag?: boolean }) {
@@ -25,21 +38,31 @@ function ArtistFilter({ preferDrag }: { preferDrag?: boolean }) {
   const { artists: selectedArtists = [] } = useSearch({
     strict: false,
   }) as { artists?: string[] };
-  const artistsQuery = useArtistProductsQuery();
-  const artists =
-    artistsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const {
+    data: artists = [],
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isPending,
+  } = useTrackFilterOptionsQuery("artists");
+  const { data: potentialArtists = [] } =
+    usePotentialFilterOptionsQuery("artists");
+  const { options, placeholderValues } = mergeFilterOptions(
+    artists,
+    potentialArtists,
+  );
 
   return (
     <FilterSelect
       preferDrag={preferDrag}
       multiselect
-      options={artists}
+      options={options}
+      placeholderValues={placeholderValues}
       selected={selectedArtists}
-      hasNextPage={artistsQuery.hasNextPage}
-      isFetchingNextPage={artistsQuery.isFetchingNextPage}
-      onLoadMore={() => {
-        void artistsQuery.fetchNextPage();
-      }}
+      isPending={isPending}
+      isFetchingNextPage={isFetchingNextPage}
+      hasNextPage={hasNextPage}
+      onEndReached={fetchNextPage}
       onSelectedChange={(next) =>
         void navigate({
           to: ".",
@@ -65,14 +88,16 @@ function YearFilter({ preferDrag }: { preferDrag?: boolean }) {
   const { year: selectedYear } = useSearch({ strict: false }) as {
     year?: string;
   };
-  const { data: { years = [] } = {} } = useTrackFiltersQuery();
 
   return (
     <FilterSelect
       preferDrag={preferDrag}
       multiselect={false}
       showControls
-      options={years}
+      options={[
+        { value: "newer", label: "Более новые" },
+        { value: "older", label: "Более старые" },
+      ]}
       value={selectedYear}
       onValueChange={(next) =>
         void navigate({
@@ -96,14 +121,31 @@ function GenreFilter({ preferDrag }: { preferDrag?: boolean }) {
   const { genres: selectedGenres = [] } = useSearch({
     strict: false,
   }) as { genres?: string[] };
-  const { data: { genres = [] } = {} } = useTrackFiltersQuery();
+  const {
+    data: genres = [],
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isPending,
+  } = useTrackFilterOptionsQuery("genres");
+  const { data: potentialGenres = [] } =
+    usePotentialFilterOptionsQuery("genres");
+  const { options, placeholderValues } = mergeFilterOptions(
+    genres,
+    potentialGenres,
+  );
 
   return (
     <FilterSelect
       preferDrag={preferDrag}
       multiselect
-      options={genres}
+      options={options}
+      placeholderValues={placeholderValues}
       selected={selectedGenres}
+      isPending={isPending}
+      isFetchingNextPage={isFetchingNextPage}
+      hasNextPage={hasNextPage}
+      onEndReached={fetchNextPage}
       onSelectedChange={(next) =>
         void navigate({
           to: ".",
@@ -128,6 +170,9 @@ export function TracksFiltersPanel({
   label = "Искать по:",
   className,
 }: TracksFiltersPanelProps) {
+  const { isPending: artistsPending } = useTrackFilterOptionsQuery("artists");
+  const { isPending: genresPending } = useTrackFilterOptionsQuery("genres");
+  const isPending = artistsPending || genresPending;
   const {
     artists: selectedArtists = [],
     genres: selectedGenres = [],
@@ -162,6 +207,7 @@ export function TracksFiltersPanel({
         )}
         role="toolbar"
         aria-label="Фильтры по трекам"
+        aria-busy={isPending}
       >
         <span className="text-base font-normal leading-[1.15] tracking-[0.001em] text-fg">
           {label}
@@ -180,6 +226,7 @@ export function TracksFiltersPanel({
         )}
         role="toolbar"
         aria-label="Фильтры по трекам"
+        aria-busy={isPending}
       >
         <span className="text-base font-normal leading-[1.15] tracking-[0.001em] text-fg">
           {label}

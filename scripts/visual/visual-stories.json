@@ -1,0 +1,11 @@
+{
+  "$comment": "Манифест визуальных снепшотов (наш Chromatic). Каждый элемент — title компонента из Storybook; снепшоты снимаются для всех story-записей (type=story) перечисленных компонентов из storybook-static/index.json. Расширяется добавлением title; динамические зоны внутри story помечаются data-visual-ignore.",
+  "components": [
+    "Shared/UI/Button",
+    "Shared/UI/Input",
+    "Shared/UI/Badge",
+    "Shared/UI/Skeleton",
+    "Shared/UI/Slider",
+    "Shared/UI/Table"
+  ]
+}

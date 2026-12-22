@@ -9,14 +9,19 @@ import {
   InputGroupInput,
 } from "../ui/input-group";
 
+/** Пропсы поля ввода и отдельные настройки контейнера и кнопки. */
 export interface SearchFieldProps extends React.ComponentPropsWithoutRef<
   typeof InputGroupInput
 > {
+  /** Доступное имя поля, по умолчанию «Поиск по трекам». */
   "aria-label"?: string;
+  /** Дополнительные классы контейнера; `className` относится к полю. */
   wrapperClassName?: string;
+  /** Атрибуты кнопки с иконкой; по умолчанию `type="submit"` и имя «Искать». */
   iconButtonProps?: React.ComponentPropsWithoutRef<"button">;
 }
 
+/** Поле поиска с кнопкой отправки формы. `ref` указывает на поле ввода. */
 const SearchField = React.forwardRef<HTMLInputElement, SearchFieldProps>(
   (
     {

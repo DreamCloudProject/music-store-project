@@ -1,0 +1,59 @@
+import { Canvas, Controls, Meta } from "@storybook/addon-docs/blocks";
+import * as StaleRefetchStories from "./StaleRefetchText.stories";
+
+<Meta of={StaleRefetchStories} name="Рекомендации" />
+
+# StaleRefetchText: рекомендации
+
+`StaleRefetchText` из `src/shared/ui/stale-refetch-text.tsx` рендерит `span` или `p` (`as`) и при `active` включает анимированный градиент по тексту. Нативные пропсы `span` проходят как есть, включая `className`, `style` и ARIA. По умолчанию `active = false`, `as = "span"`.
+
+<Canvas of={StaleRefetchStories.Playground} />
+<Controls of={StaleRefetchStories.Playground} />
+
+## Когда использовать
+
+- Когда данные уже показаны и идёт фоновое обновление: в `TracksTable` это `isRevalidating || isPlaceholderRow`, в `PlaylistsPanel` — `revalidating`.
+- Когда нужно пометить «данные старые, но ещё актуальны для чтения», не заменяя их скелетоном.
+- Для текстовых ячеек и заголовков, а не для контейнеров целиком.
+
+## Не использовать
+
+- При первой загрузке — для этого есть `Skeleton`.
+- Для ошибок и пустых состояний: подсветка не объясняет, что пошло не так.
+- Когда данных нет: компонент не хранит и не восстанавливает текст, ему нечего подсвечивать.
+
+## Текст при refetch
+
+Компонент не подменяет `children`: он только навешивает `data-stale-refetch`, класс `stale-refetch-text` и CSS-переменные. Сохранение текста обеспечивает политика кеша — предыдущие данные остаются в разметке во время запроса. Если кеш очистил данные, сохранять нечего, и никакой пропс этого не исправит.
+
+Цвет берётся из вычисленного `color` в `useLayoutEffect`. Если его не удалось разобрать как `rgb()`/`rgba()`, используются fallback-переменные `--stale-refetch-fallback` и `--stale-refetch-highlight`.
+
+## Доступность и busy
+
+- Компонент не является live-region и не выставляет `aria-busy`. Состояние задаёт контейнер: в `TracksTable` это `role="table"` с `aria-busy`, в `PlaylistsPanel` — `nav` с `aria-busy`, в `PlayerBar` для скелетона есть отдельный регион с `aria-busy` и `aria-label`.
+- Текст остаётся настоящим текстом в DOM и доступен скринридерам; анимация — только CSS и ARIA не добавляет.
+- Не превращайте каждую ячейку в live-region: при фоновом обновлении это создаст шум.
+
+```tsx
+import { StaleRefetchText } from "@/shared/ui/stale-refetch-text";
+
+function TrackTitle({
+  title,
+  isRevalidating,
+}: {
+  title: string;
+  isRevalidating: boolean;
+}) {
+  return (
+    <p aria-busy={isRevalidating}>
+      <StaleRefetchText active={isRevalidating}>{title}</StaleRefetchText>
+    </p>
+  );
+}
+```
+
+## Reduced motion
+
+Анимация `stale-refetch-text 1.8s infinite linear` включается всегда. Правила `prefers-reduced-motion` для `[data-stale-refetch]` в проекте нет — сейчас оно есть только для `.track-fav-toggle`. Если анимация мешает, добавьте на стороне потребителя `animation: none` для `[data-stale-refetch]` под `@media (prefers-reduced-motion: reduce)`.
+
+<Canvas of={StaleRefetchStories.InactiveParagraph} />
