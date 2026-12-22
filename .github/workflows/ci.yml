@@ -62,6 +62,8 @@ jobs:
           cache: npm
       # @xstate/react@3 пока не объявляет поддержку React 19.
       - run: npm ci --legacy-peer-deps
+      - name: Install Chromium for preview smoke
+        run: npx playwright install --with-deps chromium
       - run: npm run tokens:check
       - name: Проверка синхронизации дизайн-сетов
         run: npm run tokens:sync:check
