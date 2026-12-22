@@ -311,12 +311,7 @@ export const handlers = [
     }
 
     if (bean?.functionName === "getFavoriteSellerSKUs") {
-      const cmsItems =
-        (await loadCmsCatalogFromPublic()).result?.data?.content ?? [];
-      const byId = new Map(cmsItems.map((item) => [item.id, item]));
-      const result = [...favoriteIds].map((id) =>
-        withFavorite(byId.get(id) ?? { id }, favoriteIds),
-      );
+      const result = [...favoriteIds];
       await delayByEntityCount(request, result.length, favoriteIds.size);
       return HttpResponse.json({ result });
     }

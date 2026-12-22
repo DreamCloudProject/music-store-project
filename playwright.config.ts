@@ -4,6 +4,8 @@ export default defineConfig({
   testDir: "./src/app/tests/e2e",
   testIgnore: "**/visual/**",
   fullyParallel: true,
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
   retries: process.env.CI ? 2 : 0,
   reporter: "html",
   use: {

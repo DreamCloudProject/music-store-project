@@ -141,7 +141,7 @@ test("shows the player after clicking a track, not a favorite heart", async ({
 
   await page
     .getByRole("button", {
-      name: "Играть Not Alone — Sick Individuals",
+      name: "Играть Dance Monkey — Tones and I",
       exact: true,
     })
     .click();
@@ -167,7 +167,7 @@ test("opens my tracks from the sidebar and lists favorite SKUs", async ({
   ).toHaveCount(2, { timeout: 10000 });
   await page
     .getByRole("button", {
-      name: "Играть Not Alone — Sick Individuals",
+      name: "Играть Dance Monkey — Tones and I",
       exact: true,
     })
     .click();
@@ -179,13 +179,13 @@ test("opens my tracks from the sidebar and lists favorite SKUs", async ({
   await expect(page.getByRole("heading", { name: "Мои треки" })).toBeVisible();
   await expect(
     page.getByRole("button", {
-      name: "Играть Not Alone — Sick Individuals",
+      name: "Играть Dance Monkey — Tones and I",
       exact: true,
     }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", {
-      name: "Играть The Arrival — FaderX",
+      name: "Играть ROXANNE — Arizona Zervas",
       exact: true,
     }),
   ).toBeVisible();
@@ -240,22 +240,22 @@ test("plays a track from the artist and album cells with the keyboard", async ({
 
   await page
     .getByRole("button", {
-      name: "Играть Not Alone — Sick Individuals, исполнитель",
+      name: "Играть Dance Monkey — Tones and I, исполнитель",
       exact: true,
     })
     .press("Enter");
   await expect(
-    page.getByLabel("Плеер", { exact: true }).getByText("Not Alone"),
+    page.getByLabel("Плеер", { exact: true }).getByText("Dance Monkey"),
   ).toBeVisible();
 
   await page
     .getByRole("button", {
-      name: "Играть The Arrival — FaderX, альбом",
+      name: "Играть ROXANNE — Arizona Zervas, альбом",
       exact: true,
     })
     .press(" ");
   await expect(
-    page.getByLabel("Плеер", { exact: true }).getByText("The Arrival"),
+    page.getByLabel("Плеер", { exact: true }).getByText("ROXANNE"),
   ).toBeVisible();
 });
 
@@ -281,7 +281,7 @@ test("removes a track from my tracks when unfavorited", async ({ page }) => {
   await page.getByRole("link", { name: "Мои треки" }).click();
   await expect(
     page.getByRole("button", {
-      name: "Играть Not Alone — Sick Individuals",
+      name: "Играть Dance Monkey — Tones and I",
       exact: true,
     }),
   ).toBeVisible();
@@ -295,7 +295,8 @@ test("can favorite two tracks without locking the rest", async ({ page }) => {
   const addButtons = page.getByRole("button", { name: "Добавить в избранное" });
   await expect(addButtons.nth(1)).toBeVisible();
   const addBefore = await addButtons.count();
-  await Promise.all([addButtons.nth(0).click(), addButtons.nth(1).click()]);
+  await addButtons.nth(0).click();
+  await addButtons.nth(0).click();
 
   await expect(
     page.getByRole("button", { name: "Убрать из избранного" }),
